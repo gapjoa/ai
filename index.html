@@ -239,7 +239,9 @@ main{min-height:0;padding:clamp(18px,3.2vh,40px) clamp(16px,2.6vw,44px)}
 .copier-grand{display:inline-flex;align-items:center;gap:.6rem;margin-top:8px;background:var(--cobalt);color:#fff;border:0;border-radius:10px;padding:.65rem 1.1rem;cursor:pointer;font-family:var(--titre);font-weight:600;font-size:1.1rem;
   transition:transform .8s var(--lent), box-shadow .8s var(--lent), background-color .5s var(--ease)}
 .copier-grand:hover{transform:scale(1.03);box-shadow:0 12px 24px -14px rgba(0,25,168,.7)}
-.copier-grand svg{width:1.15rem;height:1.15rem}
+.copier-grand svg{width:1.15rem;height:1.15rem;flex:none}
+.copier-grand span{white-space:nowrap}
+.phrase-essai{color:var(--encre)}
 .copier-grand.copie{background:var(--vert)}
 .pas-a-pas .valider{margin-top:0;padding:.55rem .9rem;font-size:1.05rem}
 .pas-a-pas .petit-val{width:auto;margin-top:8px;padding:.4rem .9rem;font-size:.95rem}
@@ -303,9 +305,48 @@ a.copier-grand{text-decoration:none}
 .choix button:hover{border-color:var(--cobalt)}
 .choix button[aria-pressed="true"]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
 .rappel{font-size:.85rem;color:var(--doux);padding-right:2.6rem}
+#creer-memoire{width:calc(100% - 2.6rem)}
 .etapes-inst{list-style:none;margin:0;padding:0 2.8rem 0 0;display:grid;gap:12px}
 .etapes-inst li{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--trait);border-radius:10px;padding:.75rem .9rem;font-size:1rem}
 .etapes-inst code{font-family:Consolas,monospace;font-size:.88rem;background:var(--papier);padding:.1rem .35rem;border-radius:4px}
+
+
+/* ---------- Adaptation à la hauteur de l'écran (ajouté après l'audit des débordements) ---------- */
+:root{--marge-f:clamp(8px,2.4vh,36px)}
+.voile{padding:var(--marge-f) clamp(10px,2vw,40px)}
+.fenetre{max-height:calc(100dvh - 2 * var(--marge-f));align-items:stretch}
+.f-corps{max-height:calc(100dvh - 2 * var(--marge-f));overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#C8CEE0 transparent;
+  padding:clamp(12px,2.6vh,32px) clamp(16px,2.2vw,36px);gap:clamp(6px,1.3vh,18px)}
+.f-panneau{max-height:calc(100dvh - 2 * var(--marge-f));min-height:0;padding:clamp(14px,2.6vh,34px) clamp(16px,1.8vw,30px);gap:clamp(4px,.8vh,10px)}
+.f-panneau .grand{font-size:clamp(3.6rem,14vh,10rem);top:clamp(10px,2vh,26px)}
+.f-panneau .grand-ico{width:clamp(3.2rem,11vh,8rem);height:clamp(3.2rem,11vh,8rem);top:clamp(12px,2.4vh,34px)}
+.f-panneau h2{font-size:clamp(1.2rem,3.4vh,1.85rem);line-height:1.12}
+.f-panneau .fait-txt{font-size:clamp(.82rem,1.9vh,1rem)}
+.f-panneau .petit{font-size:clamp(.76rem,1.7vh,.88rem)}
+/* fiche d'agent */
+.pas-a-pas{gap:clamp(5px,1vh,10px)}
+.pas-a-pas > li{padding:clamp(6px,1.2vh,12px) clamp(10px,1.2vw,16px);gap:clamp(10px,1.2vw,18px)}
+.pas-a-pas h4{font-size:clamp(1rem,2.4vh,1.25rem)}
+.pas-a-pas p{font-size:clamp(.8rem,1.8vh,.95rem)}
+.pas-a-pas .pt{width:clamp(1.9rem,4.4vh,2.4rem);height:clamp(1.9rem,4.4vh,2.4rem)}
+.pas-a-pas .mini{width:clamp(110px,17vh,190px)}
+.copier-grand{margin-top:clamp(4px,.8vh,8px);padding:clamp(.4rem,1vh,.65rem) clamp(.8rem,1vw,1.1rem);font-size:clamp(.92rem,2vh,1.1rem)}
+.pas-a-pas .valider{padding:clamp(.35rem,.9vh,.55rem) .9rem;font-size:clamp(.9rem,1.9vh,1.05rem)}
+.plus-tard{font-size:clamp(.8rem,1.7vh,.92rem);gap:6px 10px}
+.plus-tard button{padding:.25rem .75rem;font-size:clamp(.78rem,1.7vh,.9rem)}
+/* installer un skill */
+.etapes-ex{gap:clamp(5px,1vh,10px)}
+.etapes-ex li{grid-template-columns:clamp(140px,22vh,250px) 1fr;gap:clamp(10px,1.2vw,18px);padding:clamp(4px,.8vh,8px) 14px clamp(4px,.8vh,8px) clamp(4px,.8vh,8px)}
+.etapes-ex h4{font-size:clamp(.98rem,2.3vh,1.15rem)}
+.etapes-ex p{font-size:clamp(.8rem,1.8vh,.93rem);line-height:1.35}
+/* mémoire */
+.form-mem{gap:clamp(6px,1.2vh,12px) 20px}
+.form-mem label span{font-size:clamp(.74rem,1.6vh,.82rem)}
+.form-mem textarea{height:clamp(2.1em,4.6vh,2.6em)}
+.choix button{padding:clamp(.18rem,.5vh,.3rem) .7rem;font-size:clamp(.78rem,1.7vh,.85rem)}
+/* ouvrir le kit */
+.etapes li{padding:clamp(4px,.9vh,.55rem) .8rem}
+.etapes li .image{width:clamp(120px,19vh,175px)}
 
 /* Bulle et avis */
 #bulle{position:fixed;z-index:30;max-width:320px;background:var(--encre);color:#fff;font-size:.86rem;line-height:1.4;padding:.55rem .75rem;border-radius:8px;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .35s var(--ease), transform .5s var(--ease)}
@@ -875,8 +916,8 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
       '<ol class="pas-a-pas">' + etape1 +
         '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">2</span><div><h4>Installez-le</h4><p>Extrayez le zip, puis glissez le dossier dans <code>%USERPROFILE%\\.claude\\skills</code>. <a href="#" data-skill="installer" data-nom="' + sk[0] + '">Voir les 4 gestes en images</a></p>' +
           '<button type="button" class="valider petit-val" data-etape="2">' + svg("coche", 2.4) + '<span>C\'est installé</span></button></div><span class="mini">' + dessinGlisser(sk[0]) + '</span></li>' +
-        '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">3</span><div><h4>Essayez-le</h4><p>Dans Claude, onglet <b>Code</b>, <b>New session</b> : collez cette phrase, puis <kbd>Entrée</kbd>.</p>' +
-          '<button type="button" class="copier-grand" data-copie="' + esc(sk[1]) + '" data-etape="3">' + svg("copier", 2) + '<span>Copier « ' + esc(sk[1]) + ' »</span></button></div><span class="mini">' + dessinColler(sk[1].length > 34 ? sk[1].slice(0, 32) + "…" : sk[1]) + '</span></li>' +
+        '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">3</span><div><h4>Essayez-le</h4><p>Dans Claude, onglet <b>Code</b>, <b>New session</b> : collez <b class="phrase-essai">« ' + esc(sk[1]) + ' »</b>, puis <kbd>Entrée</kbd>.</p>' +
+          '<button type="button" class="copier-grand" data-copie="' + esc(sk[1]) + '" data-etape="3">' + svg("copier", 2) + '<span>Copier la phrase</span></button></div><span class="mini">' + dessinColler(sk[1].length > 34 ? sk[1].slice(0, 32) + "…" : sk[1]) + '</span></li>' +
         '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">4</span><div><h4>C\'est fait</h4><p>Cochez quand l\'agent a répondu.</p></div>' +
           boutonValider(a.cle, "J'ai installé cet agent", "Agent installé") + '</li>' +
       '</ol>' +
@@ -1167,7 +1208,7 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
     }
     if ((el = e.target.closest("[data-copie]"))) {
       var texte = el.dataset.copie, btn = el;
-      if (el.dataset.etape) { avancer(el); el.classList.add("copie"); el.querySelector("span").textContent = "Copié : collez-la dans Claude"; }
+      if (el.dataset.etape) { avancer(el); el.classList.add("copie"); el.querySelector("span").textContent = "Copiée : collez-la dans Claude"; }
       copier(texte).then(function(ok){
         if (ok) marquerCopie(btn);
         montrerAvis(ok ? "Copié. Dans Claude : <kbd>Ctrl</kbd> + <kbd>V</kbd>, puis <kbd>Entrée</kbd>." : "Tapez la phrase vous-même : « " + esc(texte) + " ».", 7000);
