@@ -244,6 +244,7 @@ main{min-height:0;padding:clamp(18px,3.2vh,40px) clamp(16px,2.6vw,44px)}
 .pas-a-pas .valider{margin-top:0;padding:.55rem .9rem;font-size:1.05rem}
 .pas-a-pas .petit-val{width:auto;margin-top:8px;padding:.4rem .9rem;font-size:.95rem}
 .pas-a-pas p a{color:var(--cobalt);font-weight:700}
+.pas-a-pas code{font-family:Consolas,monospace;font-size:.82rem;background:var(--papier);padding:.05rem .3rem;border-radius:4px;color:var(--encre)}
 a.copier-grand{text-decoration:none}
 .plus-tard{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.92rem;color:var(--doux);padding-right:2.8rem}
 .plus-tard button{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--trait);background:var(--carte);border-radius:999px;padding:.35rem .85rem;cursor:pointer;font-size:.9rem;color:var(--encre);transition:border-color .5s var(--ease), transform .8s var(--lent)}
@@ -276,6 +277,15 @@ a.copier-grand{text-decoration:none}
 .j1-ligne.fait .j1-ok{transform:scale(1)}
 .f-panneau .grand-ico{position:absolute;top:clamp(18px,3vh,34px);left:clamp(18px,2vw,30px);width:clamp(5rem,16vh,8rem);height:clamp(5rem,16vh,8rem);color:#fff}
 .f-panneau .grand-ico svg{width:100%;height:100%}
+
+/* Installer un skill : écrans dessinés */
+.etapes-ex{list-style:none;margin:0;padding:0 2.8rem 0 0;display:grid;gap:10px}
+.etapes-ex li{display:grid;grid-template-columns:clamp(190px,17vw,250px) 1fr;gap:18px;align-items:center;border:1px solid var(--trait);border-radius:12px;padding:8px 14px 8px 8px}
+.etapes-ex .image{aspect-ratio:200/104;background:var(--papier);border-radius:8px;padding:4px}
+.etapes-ex .image svg{width:100%;height:100%}
+.etapes-ex h4{display:flex;align-items:center;gap:.55rem;font-family:var(--titre);font-weight:600;font-size:1.15rem;margin:0 0 4px}
+.etapes-ex p{font-size:.93rem;color:var(--doux);line-height:1.4}
+.etapes-ex code{font-family:Consolas,monospace;font-size:.85rem;background:var(--papier);padding:.05rem .3rem;border-radius:4px;color:var(--encre)}
 
 /* Skills */
 .g-skills{grid-template-columns:1.25fr 1fr 1fr}
@@ -377,7 +387,7 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
   </section>
 
   <section class="vue" id="v-skills" aria-labelledby="t-skills">
-    <div class="chapeau"><h2 id="t-skills">Vos skills</h2><p>Un skill est un savoir que Claude garde et utilise de lui-même, dans toutes vos conversations.</p></div>
+    <div class="chapeau"><h2 id="t-skills">Vos skills</h2><p>Un skill est un savoir que Claude Code garde et utilise de lui-même, dans toutes vos sessions.</p></div>
     <div class="grille g-skills" id="g-skills"></div>
   </section>
 
@@ -498,7 +508,54 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
       '<rect x="56" y="84" width="88" height="16" rx="8" fill="#E3F4EC"/>' +
       '<text x="100" y="95" text-anchor="middle" class="il-txt" style="fill:' + C.vert + ';font-weight:700">L\'agent se met au travail</text></svg>';
   }
-  function dessinAjouter(){
+  function explo(adresse, corps, actif){
+    return '<rect x="4" y="4" width="192" height="96" rx="6" fill="#fff" stroke="' + C.trait + '"/>' +
+      '<rect x="4" y="4" width="192" height="14" rx="6" fill="#F3F5FA"/><rect x="4" y="12" width="192" height="6" fill="#F3F5FA"/>' +
+      '<circle cx="12" cy="11" r="1.8" fill="' + C.trait + '"/><circle cx="18" cy="11" r="1.8" fill="' + C.trait + '"/><circle cx="24" cy="11" r="1.8" fill="' + C.trait + '"/>' +
+      '<rect x="10" y="21" width="180" height="11" rx="3" fill="' + (actif ? '#fff' : C.papier) + '" stroke="' + (actif ? C.cobalt : C.trait) + '" stroke-width="' + (actif ? 1.4 : 0.8) + '"/>' +
+      '<path d="M14 26.5h4M16 24.5l-2 2 2 2" fill="none" stroke="' + C.doux + '" stroke-width=".8" stroke-linecap="round"/>' +
+      '<text x="22" y="29" class="il-txt" style="font-size:6.5px;' + (actif ? 'font-weight:700;fill:' + C.cobalt : '') + '">' + adresse + '</text>' +
+      '<rect x="4" y="34" width="38" height="66" fill="#F7F8FC"/>' +
+      '<text x="9" y="45" class="il-txt" style="font-size:5.5px;fill:' + C.doux + '">Accueil</text><text x="9" y="55" class="il-txt" style="font-size:5.5px;fill:' + C.doux + '">Documents</text><text x="9" y="65" class="il-txt" style="font-size:5.5px;fill:' + C.doux + '">Téléchargements</text>' + corps;
+  }
+  function dossier(x, y, nom, fort){
+    return '<path d="M' + x + ' ' + (y + 2) + 'h6l1.5 1.5h7.5v7h-15z" fill="' + (fort ? C.signal : '#F7C948') + '"/>' +
+      '<text x="' + (x + 19) + '" y="' + (y + 9) + '" class="il-txt" style="font-size:6.5px;' + (fort ? 'font-weight:700' : '') + '">' + nom + '</text>';
+  }
+  function fichierZip(x, y, nom){
+    return '<rect x="' + x + '" y="' + (y + 1) + '" width="11" height="12" rx="1.5" fill="#fff" stroke="' + C.doux + '" stroke-width=".8"/><rect x="' + (x + 4.5) + '" y="' + (y + 6) + '" width="2.5" height="3.5" fill="' + C.signal + '"/>' +
+      '<text x="' + (x + 15) + '" y="' + (y + 9.5) + '" class="il-txt" style="font-size:6.5px">' + nom + '</text>';
+  }
+  function dessinExtraire(nom){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + explo("Téléchargements",
+      '<rect x="46" y="38" width="146" height="15" rx="2" fill="#E4E8F9"/>' + fichierZip(50, 39, nom + ".zip") +
+      '<rect x="112" y="50" width="78" height="44" rx="4" fill="#fff" stroke="' + C.trait + '"/>' +
+      '<text x="118" y="61" class="il-txt" style="font-size:6.5px">Ouvrir</text>' +
+      '<rect x="114" y="65" width="74" height="12" rx="2.5" fill="' + C.cobalt + '"/><text x="118" y="73.5" class="il-txt" style="font-size:6.5px;font-weight:700;fill:#fff">Extraire tout…</text>' +
+      '<text x="118" y="88" class="il-txt" style="font-size:6.5px;fill:' + C.doux + '">Copier</text>') + curseur(176, 70) + '</svg>';
+  }
+  function dessinAdresse(){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + explo("%USERPROFILE%\\.claude\\skills",
+      '<rect x="128" y="40" width="58" height="22" rx="4" fill="#fff" stroke="' + C.encre + '" stroke-width="1"/><rect x="128" y="58" width="58" height="4" rx="2" fill="' + C.trait + '"/>' +
+      '<text x="157" y="54" text-anchor="middle" class="il-txt-b" style="font-size:9px">Entrée</text>' +
+      '<text x="52" y="76" class="il-txt" style="font-size:6.5px;fill:' + C.doux + '">Tapez ce chemin dans la barre</text><text x="52" y="85" class="il-txt" style="font-size:6.5px;fill:' + C.doux + '">d’adresse, puis Entrée.</text>', true) + '</svg>';
+  }
+  function dessinGlisser(nom){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + explo("… \\ .claude \\ skills",
+      dossier(50, 40, nom === "ma-memoire-entreprise" ? "agent-02-veille" : "ma-memoire-entreprise") + dossier(50, 54, nom, true) +
+      '<rect x="48" y="52" width="140" height="15" rx="2" fill="none" stroke="' + C.cobalt + '" stroke-width="1" stroke-dasharray="3 2"/>' +
+      '<text x="52" y="84" class="il-txt" style="font-size:6.5px;fill:' + C.vert + ';font-weight:700">Le dossier contient SKILL.md</text>') + curseur(150, 58) + '</svg>';
+  }
+  function dessinSession(){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + fenetre(6, 4, 188, 96, true) +
+      '<rect x="62" y="12" width="76" height="14" rx="7" fill="' + C.ecran2 + '"/><text x="80" y="22" text-anchor="middle" class="il-txt" style="fill:#9AA0B5;font-size:7px">Home</text>' +
+      '<rect x="101" y="14" width="35" height="10" rx="5" fill="' + C.cobalt + '"/><text x="118.5" y="21.5" text-anchor="middle" class="il-txt il-blanc" style="font-weight:700;font-size:7px">Code</text>' +
+      '<rect x="16" y="34" width="70" height="14" rx="4" fill="' + C.ecran2 + '" stroke="' + C.signal + '" stroke-width="1.2"/><text x="24" y="44" class="il-txt" style="fill:#fff;font-size:7px">+ New session</text>' +
+      '<rect x="16" y="58" width="168" height="30" rx="5" fill="' + C.ecran2 + '"/><text x="24" y="76" class="il-txt" style="fill:#9AA0B5;font-size:7px">Collez la phrase d’essai, puis Entrée</text>' +
+      curseur(72, 42) + '</svg>';
+  }
+  function dessinAjouter(){ return dessinGlisser("votre-skill"); }
+  function ancienDessinAjouter(){
     return '<svg viewBox="0 0 200 104" aria-hidden="true">' + fenetre(10, 4, 180, 96) +
       '<text x="24" y="30" class="il-txt-b">Skills</text>' +
       '<rect x="146" y="18" width="30" height="16" rx="5" fill="' + C.cobalt + '"/><path d="M161 21.5v9M156.5 26h9" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>' +
@@ -809,16 +866,16 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
     var etape1 = memoire
       ? '<li class="' + (ok ? 'fait' : 'actif') + '"><span class="pt">1</span><div><h4>Créez votre mémoire</h4><p>Huit questions sur votre entreprise : la page fabrique le skill et le télécharge.</p>' +
           '<button type="button" class="copier-grand" data-skill="memoire" data-etape="1">' + svg("telecharger", 2) + '<span>Répondre et télécharger</span></button></div><span></span></li>'
-      : '<li class="' + (ok ? 'fait' : 'actif') + '"><span class="pt">1</span><div><h4>Téléchargez le skill</h4><p>Le fichier « ' + sk[0] + '.zip » arrive dans Téléchargements. Ne l\'ouvrez pas.</p>' +
+      : '<li class="' + (ok ? 'fait' : 'actif') + '"><span class="pt">1</span><div><h4>Téléchargez le skill</h4><p>Le fichier « ' + sk[0] + '.zip » arrive dans Téléchargements.</p>' +
           '<a class="copier-grand" href="' + lienFichier("skills/" + sk[0] + ".zip") + '" download data-etape="1">' + svg("telecharger", 2) + '<span>Télécharger le skill</span></a></div><span></span></li>';
     ouvrirFenetre(
       (a.kit === "1" ? '<span class="grand-ico" aria-hidden="true">' + svg(ICO1[a.n], 1.3) + '</span>' : '<span class="grand etroit" aria-hidden="true">' + a.n + '</span>') +
       '<h2 id="f-titre">' + esc(a.nom) + '</h2><p class="fait-txt">' + esc(a.fait) + '</p>' +
       '<p class="petit">Il lui faut : ' + esc(a.avant) + '</p>',
       '<ol class="pas-a-pas">' + etape1 +
-        '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">2</span><div><h4>Ajoutez-le dans Claude</h4><p>Dans Claude : <b>Customize</b>, <b>Skills</b>, <b>+</b>, <b>Upload a skill</b>, puis choisissez le fichier. <a href="#" data-skill="installer">Voir le détail</a></p>' +
-          '<button type="button" class="valider petit-val" data-etape="2">' + svg("coche", 2.4) + '<span>C\'est ajouté</span></button></div><span class="mini">' + dessinAjouter() + '</span></li>' +
-        '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">3</span><div><h4>Essayez-le</h4><p>Dans une nouvelle conversation, collez cette phrase, puis <kbd>Entrée</kbd>.</p>' +
+        '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">2</span><div><h4>Installez-le</h4><p>Extrayez le zip, puis glissez le dossier dans <code>%USERPROFILE%\\.claude\\skills</code>. <a href="#" data-skill="installer" data-nom="' + sk[0] + '">Voir les 4 gestes en images</a></p>' +
+          '<button type="button" class="valider petit-val" data-etape="2">' + svg("coche", 2.4) + '<span>C\'est installé</span></button></div><span class="mini">' + dessinGlisser(sk[0]) + '</span></li>' +
+        '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">3</span><div><h4>Essayez-le</h4><p>Dans Claude, onglet <b>Code</b>, <b>New session</b> : collez cette phrase, puis <kbd>Entrée</kbd>.</p>' +
           '<button type="button" class="copier-grand" data-copie="' + esc(sk[1]) + '" data-etape="3">' + svg("copier", 2) + '<span>Copier « ' + esc(sk[1]) + ' »</span></button></div><span class="mini">' + dessinColler(sk[1].length > 34 ? sk[1].slice(0, 32) + "…" : sk[1]) + '</span></li>' +
         '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">4</span><div><h4>C\'est fait</h4><p>Cochez quand l\'agent a répondu.</p></div>' +
           boutonValider(a.cle, "J'ai installé cet agent", "Agent installé") + '</li>' +
@@ -921,7 +978,7 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
   function ficheMemoire(){
     ouvrirFenetre(
       '<span class="grand etroit" aria-hidden="true">00</span><h2 id="f-titre">Ma mémoire d\'entreprise</h2>' +
-      '<p class="fait-txt">Huit réponses, et Claude connaît votre entreprise dans toutes vos conversations.</p>' +
+      '<p class="fait-txt">Huit réponses, et Claude Code connaît votre entreprise dans toutes vos sessions.</p>' +
       '<p class="petit">Les réponses restent sur cet ordinateur. Elles servent seulement à fabriquer le fichier.</p>',
       '<p class="rappel">Pas de téléphone ni d\'adresse personnels, pas de santé, de salaire ni de mot de passe.</p>' +
       '<div class="form-mem">' + QUESTIONS.map(function(q){
@@ -932,16 +989,24 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
       }).join("") + '</div>' +
       '<button type="button" class="valider" id="creer-memoire">' + svg("telecharger", 2.2) + '<span>Créer mon skill mémoire</span></button>');
   }
-  function ficheInstaller(){
+  function ficheInstaller(nom){
+    nom = typeof nom === "string" && nom ? nom : "le-skill";
+    var etapes = [
+      [dessinExtraire(nom), "Extrayez le zip", "Dans <b>Téléchargements</b> : clic droit sur <b>" + nom + ".zip</b>, <b>Extraire tout…</b>, puis <b>Extraire</b>. Un dossier <b>" + nom + "</b> apparaît."],
+      [dessinAdresse(), "Ouvrez votre dossier de skills", "Dans une fenêtre de l'Explorateur, cliquez dans la barre d'adresse, tapez <code>%USERPROFILE%\\.claude\\skills</code>, puis <kbd>Entrée</kbd>. S'il n'existe pas : ouvrez <code>%USERPROFILE%\\.claude</code>, clic droit, <b>Nouveau</b>, <b>Dossier</b>, nommez-le <b>skills</b>."],
+      [dessinGlisser(nom), "Glissez le dossier dedans", "Faites glisser le dossier <b>" + nom + "</b> (celui qui contient SKILL.md) dans <b>skills</b>."],
+      [dessinSession(), "Ouvrez une nouvelle session", "Dans Claude, onglet <b>Code</b> : <b>New session</b>. Le skill est chargé au démarrage de la session."]
+    ];
     ouvrirFenetre(
-      '<span class="grand etroit" aria-hidden="true">?</span><h2 id="f-titre">Installer un skill</h2><p class="fait-txt">Une seule fois par skill.</p>',
-      '<ol class="etapes-inst">' + INSTALLER.map(function(e, k){ return '<li><span class="rond">' + (k + 1) + '</span><span>' + e + '</span></li>'; }).join("") + '</ol>' +
-      '<p class="faire"><b>Pour vérifier.</b> Demandez à Claude&nbsp;: « Que dit ma mémoire d\'entreprise sur les sigles&nbsp;? ». Il doit répondre avec vos mots.</p>');
+      '<span class="grand etroit" aria-hidden="true">?</span><h2 id="f-titre">Installer un skill dans Claude Code</h2><p class="fait-txt">Quatre gestes, une seule fois par skill.</p>',
+      '<ol class="etapes-ex">' + etapes.map(function(e, k){
+        return '<li><div class="image">' + e[0] + '</div><div><h4><span class="rond">' + (k + 1) + '</span>' + e[1] + '</h4><p>' + e[2] + '</p></div></li>';
+      }).join("") + '</ol>');
   }
   document.getElementById("g-skills").innerHTML =
     tuileHTML({ gros:"00", nom:"Ma mémoire d'entreprise", sous:"Répondez à 8 questions : la piscine fabrique votre skill.", marque:"À faire d'abord", attrs:' data-skill="memoire"' }).replace('class="tuile anime', 'class="tuile anime skill-perso') +
-    tuileHTML({ gros:svg("telecharger", 1.6).replace('<svg', '<svg style="width:1em;height:1em"'), nom:"Rédaction administrative", sous:"Plan, style et précautions des textes à envoyer.", href:lienFichier("Skill redaction-administrative.zip"), download:true, attrs:' data-skill="redaction"', bulle:"Télécharge le skill « redaction-administrative ». Installez-le ensuite comme indiqué dans « Installer un skill »." }) +
-    tuileHTML({ gros:"?", nom:"Installer un skill", sous:"Où mettre le fichier téléchargé, en trois gestes.", attrs:' data-skill="installer"' });
+    tuileHTML({ gros:svg("telecharger", 1.6).replace('<svg', '<svg style="width:1em;height:1em"'), nom:"Rédaction administrative", sous:"Plan, style et précautions des textes à envoyer.", href:lienFichier("skills/redaction-administrative.zip"), download:true, attrs:' data-skill="redaction"', bulle:"Télécharge le skill « redaction-administrative ». Installez-le ensuite comme indiqué dans « Installer un skill »." }) +
+    tuileHTML({ gros:"?", nom:"Installer un skill", sous:"Où mettre le fichier téléchargé, en quatre gestes et en images.", attrs:' data-skill="installer" data-nom="agent-02-veille"' });
 
   /* ---------- Créer un site ---------- */
   var adresse = document.getElementById("adresse"), etatAdresse = document.getElementById("etat-adresse");
@@ -1063,8 +1128,8 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
         if (retourAgent) { var kitOuvert = document.querySelector(".pas-a-pas") && vueActuelle === "jour2" ? "2" : "1"; retourAgent = AGENTS.filter(function(x){ return x.n === "00" && x.kit === kitOuvert; })[0]; }
         ficheMemoire(); return;
       }
-      if (el.dataset.skill === "installer") { ficheInstaller(); return; }
-      montrerAvis("Le skill arrive dans <b>Téléchargements</b>. Installez-le ensuite.", 9000, { label:"Comment l'installer", fn:ficheInstaller });
+      if (el.dataset.skill === "installer") { ficheInstaller(el.dataset.nom || "le-skill"); return; }
+      montrerAvis("Le skill arrive dans <b>Téléchargements</b>. Installez-le ensuite.", 9000, { label:"Comment l'installer", fn:function(){ ficheInstaller("redaction-administrative"); } });
       return;
     }
     if ((el = e.target.closest("[data-choix] button"))) {
@@ -1075,13 +1140,13 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
       document.querySelectorAll("[data-mem]").forEach(function(z){ MEM[z.dataset.mem] = z.value.trim(); });
       ecrire("piscine.memoire", JSON.stringify(MEM));
       var vides = QUESTIONS.filter(function(q){ return !(MEM[q.cle] || "").trim(); }).length;
-      telecharger(fabriquerZip([{ nom:"ma-memoire-entreprise/SKILL.md", texte:skillMemoire() }]), "ma-memoire-entreprise.zip");
+      telecharger(fabriquerZip([{ nom:"SKILL.md", texte:skillMemoire() }]), "ma-memoire-entreprise.zip");
       el.classList.add("fait"); el.querySelector("span").textContent = "Skill créé : ma-memoire-entreprise.zip";
       if (retourAgent) {
         var ag = retourAgent; retourAgent = null;
         setTimeout(function(){ ficheAgent(ag); var b1 = document.querySelector(".pas-a-pas [data-etape='1']"); if (b1) { avancer(b1); b1.classList.add("copie"); b1.querySelector("span").textContent = "Mémoire téléchargée"; } }, 700);
       }
-      montrerAvis("Votre skill est dans <b>Téléchargements</b>" + (vides ? " (" + vides + " réponse" + (vides > 1 ? "s" : "") + " à compléter plus tard)" : "") + ". Installez-le maintenant.", 12000, { label:"Comment l'installer", fn:ficheInstaller });
+      montrerAvis("Votre skill est dans <b>Téléchargements</b>" + (vides ? " (" + vides + " réponse" + (vides > 1 ? "s" : "") + " à compléter plus tard)" : "") + ". Installez-le maintenant.", 12000, { label:"Comment l'installer", fn:function(){ ficheInstaller("ma-memoire-entreprise"); } });
       return;
     }
     if ((el = e.target.closest("[data-agent]"))) { ficheAgent(AGENTS[+el.dataset.agent]); return; }
