@@ -1,0 +1,1129 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<title>Atelier agents IA</title>
+<meta name="description" content="Votre parcours d'agents Claude, étape par étape.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+/* Un chemin en quatre étapes : la carte bleue est celle à faire ; chaque étape faite ouvre la suivante. */
+:root{
+  --papier:#EEF1F7; --carte:#FFFFFF; --encre:#14161F; --doux:#525870; --trait:#D3D9E6;
+  --cobalt:#0019A8; --profond:#00137C; --signal:#F2B705; --accent:#0019A8; --teinte:#E6EAF8; --vert:#0A7A55;
+  --eau-1:#0A2AB9; --eau-2:#0019A8; --eau-3:#1440D6;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --lent:cubic-bezier(.45,.05,.25,1);
+  --police:"Lato","Segoe UI",system-ui,sans-serif;
+  --titre:"Bahnschrift","DIN Alternate","Segoe UI",system-ui,sans-serif;
+  --etroit:"Bahnschrift Condensed","Bahnschrift","DIN Condensed","Segoe UI",sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+html{font-size:clamp(14px, .95vw + .4vh, 19px)}
+body{margin:0;color:var(--encre);font-family:var(--police);line-height:1.45;-webkit-font-smoothing:antialiased;background:var(--papier);
+  display:grid;grid-template-rows:auto 1fr;height:100vh;height:100dvh;overflow:hidden}
+h1,h2,h3{font-family:var(--titre);font-weight:600;line-height:1.1;margin:0}
+p{margin:0}
+button{font:inherit;color:inherit}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+kbd{font-family:var(--police);font-size:.85em;font-weight:700;border:1px solid var(--trait);border-bottom-width:2px;border-radius:4px;padding:0 .38em;background:var(--carte);color:var(--encre)}
+.etroit{font-family:var(--etroit);font-stretch:75%;font-variation-settings:"wdth" 75;font-weight:600;letter-spacing:-.01em;line-height:.8}
+svg{display:block}
+
+/* Bandeau : titre, parcours, aide */
+header{background:var(--profond);color:#fff;display:flex;align-items:center;gap:1rem;padding:.65rem clamp(16px,2.6vw,44px);min-height:3.6rem}
+.marque{display:flex;align-items:center;gap:.7rem;background:none;border:0;color:#fff;cursor:pointer;padding:0}
+.marque svg{width:2rem;height:2rem}
+.marque h1{font-size:1.2rem;letter-spacing:.3px;white-space:nowrap}
+.parcours{flex:1;display:flex;align-items:center;justify-content:center;gap:.4rem;opacity:0;pointer-events:none;transition:opacity .5s var(--ease)}
+body.dans-etape .parcours{opacity:1;pointer-events:auto}
+.parcours .lien{width:clamp(10px,2vw,34px);height:2px;background:rgba(255,255,255,.25);border-radius:1px}
+.pas{display:flex;align-items:center;gap:.45rem;border:0;background:transparent;color:#B9C4FF;border-radius:999px;padding:.3rem .8rem .3rem .35rem;cursor:pointer;font-family:var(--titre);font-size:.95rem;white-space:nowrap;
+  transition:background-color .45s var(--ease), color .45s var(--ease), transform .45s var(--ease)}
+.pas:hover{background:rgba(255,255,255,.1);color:#fff;transform:translateY(-1px)}
+.pas .pt{width:1.55rem;height:1.55rem;border-radius:50%;display:grid;place-items:center;border:1.5px solid rgba(255,255,255,.4);font-weight:700;font-size:.85rem;transition:all .45s var(--ease)}
+.pas .pt svg{width:.85rem;height:.85rem}
+.pas.ok .pt{background:var(--signal);border-color:var(--signal);color:var(--encre)}
+.pas.ici{background:#fff;color:var(--cobalt)}
+.pas.ici .pt{border-color:var(--cobalt)}
+.pas.ici.ok .pt{border-color:var(--signal)}
+.pas.verrou{opacity:.55}
+.btn-tete{display:inline-flex;align-items:center;gap:.45rem;background:transparent;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:.35rem .95rem;cursor:pointer;font-size:.9rem;white-space:nowrap;transition:background-color .4s var(--ease), border-color .4s var(--ease)}
+.btn-tete:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.7)}
+.btn-tete.actif{background:#fff;color:var(--cobalt);border-color:#fff}
+
+main{min-height:0;padding:clamp(18px,3.2vh,40px) clamp(16px,2.6vw,44px)}
+.vue{display:none;height:100%;min-height:0;flex-direction:column;gap:clamp(10px,1.8vh,20px)}
+.vue.active{display:flex}
+.chapeau{display:flex;align-items:baseline;gap:1.1rem;flex-wrap:wrap}
+.chapeau h2{font-size:2.2rem}
+.chapeau p{color:var(--doux);font-size:1.02rem}
+@keyframes monte{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes glisse{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
+.vue.active .chapeau{animation:monte .6s var(--ease) both}
+.vue.active .anime{animation:monte .7s var(--ease) backwards;animation-delay:calc(var(--i,0) * 60ms + 60ms)}
+
+/* ---------- Le chemin : quatre cartes, la carte bleue est l'étape à faire ---------- */
+.chemin{flex:1;min-height:0;display:flex;gap:clamp(12px,1.6vw,26px);align-items:stretch}
+.carte{position:relative;flex:1 1 0;min-width:0;display:flex;flex-direction:column;gap:clamp(8px,1.6vh,16px);text-align:left;cursor:pointer;
+  background:var(--carte);border:1px solid var(--trait);border-radius:16px;padding:clamp(16px,2.6vh,30px) clamp(16px,1.6vw,28px);
+  transition:flex-grow .9s var(--ease), transform .8s var(--lent), box-shadow .8s var(--lent), border-color .8s var(--lent), background-color .8s var(--lent);will-change:transform;
+  animation:monte .8s var(--ease) backwards;animation-delay:calc(var(--i,0) * 90ms + 80ms)}
+.carte:hover{transform:scale(1.02);box-shadow:0 26px 46px -26px rgba(0,25,168,.55);border-color:color-mix(in srgb, var(--cobalt) 35%, var(--trait))}
+.carte:active{transform:scale(1.01);transition-duration:.3s}
+.carte:not(:last-child)::after{content:"";position:absolute;top:50%;right:calc(-1 * clamp(12px,1.6vw,26px) / 2 - 7px);width:14px;height:14px;z-index:2;
+  border-top:3px solid #B4BCD3;border-right:3px solid #B4BCD3;transform:translateY(-50%) rotate(45deg)}
+.carte.ici{flex-grow:2.1;background:var(--cobalt);border-color:var(--cobalt);color:#fff;box-shadow:0 26px 50px -30px rgba(0,25,168,.8)}
+.carte.ici:hover{box-shadow:0 34px 60px -30px rgba(0,25,168,.9)}
+.carte.verrou{background:#F4F6FA}
+.carte.verrou .titre-c,.carte.verrou .dessin-c,.carte.verrou .barre{opacity:.45}
+.carte .tete{display:flex;align-items:center;gap:.7rem}
+.carte .pt{width:2.6rem;height:2.6rem;border-radius:50%;display:grid;place-items:center;flex:none;font-family:var(--titre);font-weight:700;font-size:1.25rem;
+  background:var(--teinte);color:var(--cobalt);transition:transform .8s var(--lent)}
+.carte .pt svg{width:1.2rem;height:1.2rem}
+.carte:hover .pt{transform:scale(1.1)}
+.carte.ici .pt,.carte.ok .pt{background:var(--signal);color:var(--encre)}
+.carte.verrou .pt{background:#E3E7EF;color:#7A8299}
+.carte .statut{font-family:var(--titre);font-weight:600;font-size:1rem;color:var(--doux)}
+.carte.ici .statut{color:var(--signal)}
+.carte.ok .statut{color:#8A6A00}
+.dessin-c{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.dessin-c svg{width:100%;height:100%;max-height:100%;transition:transform .9s var(--lent)}
+.carte:hover .dessin-c svg{transform:translateY(-5px) scale(1.04)}
+.carte.ici .dessin-c{background:rgba(255,255,255,.96);border-radius:12px;padding:clamp(8px,1.6vh,18px)}
+.titre-c{font-family:var(--titre);font-weight:600;font-size:clamp(1.25rem,3.2vh,1.75rem);line-height:1.1;white-space:nowrap}
+.carte.ici .titre-c{font-size:clamp(1.9rem,5.4vh,3rem)}
+.barre{display:flex;gap:4px}
+.barre i{flex:1;height:6px;border-radius:3px;background:#DCE1EC;transition:background-color .6s var(--ease)}
+.barre i.ok{background:var(--signal)}
+.carte.ici .barre i{background:rgba(255,255,255,.25)}
+.carte.ici .barre i.ok{background:var(--signal)}
+.aller{display:inline-flex;align-items:center;justify-content:center;gap:.6rem;align-self:flex-start;background:var(--signal);color:var(--encre);font-family:var(--titre);font-weight:700;font-size:1.2rem;
+  border-radius:999px;padding:.7rem 1.5rem}
+.aller svg{width:1.3rem;height:1.3rem;transition:transform .8s var(--lent)}
+.carte:hover .aller svg{transform:translateX(6px)}
+
+/* ---------- Carrés dans une étape ---------- */
+.grille{flex:1;min-height:0;display:grid;gap:clamp(8px,1.4vh,14px)}
+.g-3{grid-template-columns:repeat(3,1fr)}
+.g-6{grid-template-columns:repeat(3,1fr);grid-template-rows:1fr 1fr}
+.g-10{grid-template-columns:repeat(5,1fr);grid-template-rows:1fr 1fr}
+.tuile{position:relative;overflow:hidden;min-height:0;display:flex;flex-direction:column;justify-content:space-between;gap:.5rem;text-align:left;
+  background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:clamp(14px,2.4vh,26px) clamp(14px,1.5vw,26px);cursor:pointer;
+  transition:transform .8s var(--lent), box-shadow .8s var(--lent), border-color .8s var(--lent);will-change:transform}
+.tuile::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:var(--cobalt);transform:scaleX(0);transform-origin:left;transition:transform .9s var(--lent)}
+.tuile:hover{transform:scale(1.03);border-color:color-mix(in srgb, var(--cobalt) 35%, var(--trait));box-shadow:0 22px 40px -24px rgba(0,25,168,.55)}
+.tuile:hover::after,.tuile:focus-visible::after{transform:scaleX(1)}
+.tuile:active{transform:scale(1.015);transition-duration:.3s}
+.tuile .gros{font-size:clamp(3rem,10vh,5.6rem);color:var(--cobalt);transition:transform .9s var(--lent);transform-origin:left bottom}
+.tuile:hover .gros{transform:translateY(-4px) scale(1.06)}
+.tuile h3{font-size:1.4rem}
+.g-10 .tuile h3{font-size:1.15rem}
+.g-10 .tuile .gros{font-size:clamp(2.6rem,8vh,4.4rem)}
+.tuile .sous{color:var(--doux);font-size:.95rem;margin-top:.25rem}
+.tuile.fait{background:linear-gradient(180deg,#FFFBEA,#fff 55%)}
+.tuile.fait .gros{color:#B08400}
+.coche{position:absolute;top:clamp(12px,2vh,20px);right:clamp(12px,1.3vw,20px);width:2rem;height:2rem;border-radius:50%;background:var(--signal);color:var(--encre);display:grid;place-items:center;transform:scale(0);transition:transform .6s var(--ease)}
+.coche svg{width:1.05rem;height:1.05rem}
+.tuile.fait .coche{transform:scale(1)}
+.tuile .marque-un{position:absolute;top:clamp(12px,2vh,20px);right:clamp(12px,1.3vw,20px);font-size:.8rem;font-weight:700;background:var(--signal);color:var(--encre);border-radius:999px;padding:.2rem .6rem;transition:opacity .4s var(--ease)}
+.tuile.fait .marque-un{opacity:0}
+.dessin{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:.4rem 0}
+.dessin svg{width:100%;height:100%;max-height:100%;transition:transform .9s var(--lent)}
+.tuile:hover .dessin svg{transform:translateY(-4px) scale(1.03)}
+.il-txt{font-family:var(--police);font-size:9px;fill:var(--encre)}
+.il-txt-b{font-family:var(--titre);font-weight:600;font-size:10px;fill:var(--encre)}
+.il-blanc{fill:#fff}
+
+/* Créer un site */
+.site{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr 1.1fr;grid-template-rows:auto 1fr;gap:clamp(8px,1.4vh,14px)}
+.saisie{grid-column:1 / -1;display:flex;align-items:center;gap:1rem;background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:.7rem .8rem .7rem 1.2rem}
+.saisie label{font-family:var(--titre);font-weight:600;font-size:1.15rem;white-space:nowrap}
+.saisie input{flex:1;min-width:0;font-family:var(--titre);font-size:1.45rem;padding:.55rem .9rem;border-radius:8px;border:1px solid var(--trait);background:var(--papier);color:var(--encre);transition:border-color .4s var(--ease), box-shadow .4s var(--ease)}
+.saisie input::placeholder{color:#9AA0B5}
+.saisie input:focus{outline:none;border-color:var(--cobalt);box-shadow:0 0 0 4px rgba(0,25,168,.12)}
+.saisie .etat-adr{font-size:.92rem;color:var(--doux);white-space:nowrap;min-width:7rem;text-align:right}
+.saisie .etat-adr.ok{color:var(--vert);font-weight:700}
+.tuile.inactif{cursor:default}
+.tuile.inactif:hover{transform:none;box-shadow:none}
+.tuile.inactif .dessin,.tuile.inactif h3{opacity:.45}
+.retouches{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:clamp(14px,2.4vh,24px) clamp(14px,1.5vw,24px);display:flex;flex-direction:column;min-height:0;overflow:hidden}
+.retouches h3{font-size:1.35rem;margin-bottom:.7rem}
+.ligne{display:flex;align-items:center;justify-content:space-between;gap:1rem;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--trait);padding:.7rem .1rem;cursor:pointer;font-size:.98rem;transition:color .4s var(--ease), padding .5s var(--ease)}
+.ligne:last-child{border-bottom:1px solid var(--trait)}
+.ligne svg{width:1.05rem;height:1.05rem;color:var(--doux);flex:none;transition:transform .5s var(--ease)}
+.ligne:hover{color:var(--cobalt);padding-left:.6rem}
+.ligne:hover svg{color:var(--cobalt);transform:scale(1.15)}
+
+/* ---------- Fiche ---------- */
+.voile{position:fixed;inset:0;background:rgba(10,14,40,.45);display:none;align-items:center;justify-content:center;padding:clamp(12px,3.5vh,44px);z-index:20;opacity:0;transition:opacity .4s var(--ease)}
+.voile.ouvert{display:flex}
+.voile.visible{opacity:1}
+.fenetre{position:relative;width:min(1080px,100%);max-height:100%;overflow:hidden;background:var(--carte);border-radius:14px;display:grid;grid-template-columns:minmax(220px,29%) 1fr;
+  box-shadow:0 30px 80px -30px rgba(0,19,124,.55);transform:translateY(26px) scale(.965);opacity:0;transition:transform .7s var(--ease), opacity .45s var(--ease)}
+.voile.visible .fenetre{transform:none;opacity:1}
+.fenetre:focus{outline:none}
+.f-panneau{position:relative;overflow:hidden;background:linear-gradient(160deg,var(--eau-3),var(--eau-2) 55%,var(--eau-1));color:#fff;padding:clamp(18px,3vh,34px) clamp(18px,2vw,30px);display:flex;flex-direction:column;justify-content:flex-end;gap:.6rem;min-height:clamp(240px,40vh,420px)}
+.f-panneau > *{opacity:0;transform:translateX(-14px);transition:opacity .6s var(--ease) .15s, transform .8s var(--ease) .15s}
+.voile.visible .f-panneau > *{opacity:1;transform:none}
+.f-panneau .grand{position:absolute;top:clamp(14px,2.4vh,26px);left:clamp(16px,1.8vw,28px);font-size:clamp(5.5rem,19vh,10rem)}
+.f-panneau h2{font-size:1.85rem}
+.f-panneau .fait-txt{color:#DCE2FF;font-size:1rem}
+.f-panneau .petit{color:#B9C4FF;font-size:.88rem}
+.f-corps{padding:clamp(16px,2.8vh,32px) clamp(18px,2.4vw,36px);display:flex;flex-direction:column;gap:clamp(10px,1.8vh,18px);min-width:0}
+.f-corps > *{opacity:0;transform:translateY(10px);transition:opacity .6s var(--ease), transform .8s var(--ease)}
+.voile.visible .f-corps > *{opacity:1;transform:none}
+.voile.visible .f-corps > :nth-child(2){transition-delay:.07s}
+.voile.visible .f-corps > :nth-child(3){transition-delay:.14s}
+.voile.visible .f-corps > :nth-child(4){transition-delay:.21s}
+.fermer{position:absolute;top:.75rem;right:.75rem;z-index:2;width:2.3rem;height:2.3rem;border-radius:50%;border:1px solid var(--trait);background:var(--carte);cursor:pointer;display:grid;place-items:center;transition:border-color .4s var(--ease), transform .6s var(--ease)}
+.fermer:hover{border-color:var(--cobalt);transform:rotate(90deg)}
+.fermer svg{width:1.05rem;height:1.05rem}
+.phrases{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.2vw,14px);padding-right:2.6rem}
+.phrase{position:relative;display:flex;flex-direction:column;gap:.3rem;text-align:left;border:1px solid var(--trait);border-radius:10px;padding:.8rem 1rem .85rem;background:var(--carte);cursor:pointer;
+  transition:border-color .7s var(--lent), transform .8s var(--lent), box-shadow .8s var(--lent)}
+.phrase:hover{border-color:var(--cobalt);transform:scale(1.04);box-shadow:0 16px 28px -18px rgba(0,25,168,.55)}
+.phrase .verbe{display:flex;align-items:center;justify-content:space-between;font-family:var(--titre);font-weight:600;font-size:1.15rem}
+.phrase .verbe svg{width:1.1rem;height:1.1rem;color:var(--doux)}
+.phrase .dit{font-size:.92rem;font-weight:700;white-space:nowrap}
+.phrase.principale{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.phrase.principale .verbe svg{color:#D5DCFF}
+.phrase.principale:hover{border-color:var(--signal)}
+.phrase.copie{border-color:var(--vert)}
+.phrase.copie .verbe{color:var(--vert)}
+.phrase.principale.copie .verbe{color:var(--signal)}
+.phrase.copie .verbe svg{color:inherit}
+.geste{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(8px,1.2vw,14px)}
+.cadre{display:flex;flex-direction:column;gap:.45rem}
+.cadre .image{background:var(--papier);border:1px solid var(--trait);border-radius:10px;padding:8px;aspect-ratio:200/104;display:flex;align-items:center;justify-content:center;animation:tour 6s var(--ease) infinite}
+.cadre:nth-child(2) .image{animation-delay:2s}
+.cadre:nth-child(3) .image{animation-delay:4s}
+@keyframes tour{0%,34%,100%{border-color:var(--trait);box-shadow:none;transform:none}6%,28%{border-color:var(--cobalt);box-shadow:0 0 0 3px rgba(0,25,168,.12);transform:translateY(-2px)}}
+.cadre .image svg{width:100%;height:100%}
+.cadre .legende{display:flex;align-items:center;gap:.5rem;font-size:.93rem}
+.rond{display:inline-grid;place-items:center;width:1.55rem;height:1.55rem;border-radius:50%;background:var(--signal);color:var(--encre);font-family:var(--titre);font-weight:700;font-size:.85rem;flex:none}
+.valider{display:flex;align-items:center;justify-content:center;gap:.6rem;width:100%;border:2px dashed var(--trait);background:var(--carte);border-radius:12px;padding:.8rem 1rem;cursor:pointer;font-family:var(--titre);font-weight:600;font-size:1.15rem;color:var(--cobalt);
+  transition:background-color .5s var(--ease), border-color .5s var(--ease), color .5s var(--ease), transform .6s var(--ease)}
+.valider:hover{border-color:var(--cobalt);transform:translateY(-2px)}
+.valider svg{width:1.3rem;height:1.3rem}
+.valider.fait{background:var(--signal);border:2px solid var(--signal);color:var(--encre)}
+.etapes{list-style:none;margin:0;padding:0 2.8rem 0 0;display:grid;gap:clamp(8px,1.4vh,12px)}
+.etapes li{display:grid;grid-template-columns:auto 1fr;gap:1rem;align-items:center;border:1px solid var(--trait);border-radius:10px;padding:.55rem .8rem}
+.etapes li .image{width:clamp(130px,13vw,175px);aspect-ratio:200/104;background:var(--papier);border-radius:8px;padding:6px}
+.etapes li .image svg{width:100%;height:100%}
+.etapes li p{font-size:1.02rem}
+.etapes .rond{margin-right:.4rem;vertical-align:middle}
+.faire{border-left:4px solid var(--signal);background:var(--papier);padding:.85rem 1.1rem;font-size:1.05rem;border-radius:0 8px 8px 0}
+.cas{font-size:1.1rem;color:var(--doux);padding-right:2.8rem}
+
+/* Fiche agent : 4 étapes, l'une sous l'autre */
+.pas-a-pas{list-style:none;margin:0;padding:0 2.8rem 0 0;display:flex;flex-direction:column;gap:10px}
+.pas-a-pas > li{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;border:1px solid var(--trait);border-radius:12px;padding:12px 16px;background:var(--carte);opacity:.55;
+  transition:opacity .6s var(--ease), border-color .6s var(--ease), box-shadow .6s var(--ease), background-color .6s var(--ease)}
+.pas-a-pas > li.actif{opacity:1;border-color:var(--cobalt);box-shadow:0 10px 24px -18px rgba(0,25,168,.6)}
+.pas-a-pas > li.fait{opacity:1;background:#FFFBEA;border-color:#F2D57A}
+.pas-a-pas .pt{width:2.4rem;height:2.4rem;border-radius:50%;display:grid;place-items:center;background:var(--teinte);color:var(--cobalt);font-family:var(--titre);font-weight:700;font-size:1.15rem;transition:all .6s var(--ease)}
+.pas-a-pas .pt svg{width:1.1rem;height:1.1rem}
+.pas-a-pas li.actif .pt{background:var(--cobalt);color:#fff}
+.pas-a-pas li.fait .pt{background:var(--signal);color:var(--encre)}
+.pas-a-pas h4{font-family:var(--titre);font-weight:600;font-size:1.25rem;margin:0}
+.pas-a-pas p{font-size:.95rem;color:var(--doux);margin-top:2px}
+.pas-a-pas .mini{width:clamp(150px,13vw,190px);aspect-ratio:200/104;background:var(--papier);border-radius:8px;padding:5px}
+.pas-a-pas .mini svg{width:100%;height:100%}
+.copier-grand{display:inline-flex;align-items:center;gap:.6rem;margin-top:8px;background:var(--cobalt);color:#fff;border:0;border-radius:10px;padding:.65rem 1.1rem;cursor:pointer;font-family:var(--titre);font-weight:600;font-size:1.1rem;
+  transition:transform .8s var(--lent), box-shadow .8s var(--lent), background-color .5s var(--ease)}
+.copier-grand:hover{transform:scale(1.03);box-shadow:0 12px 24px -14px rgba(0,25,168,.7)}
+.copier-grand svg{width:1.15rem;height:1.15rem}
+.copier-grand.copie{background:var(--vert)}
+.pas-a-pas .valider{margin-top:0;padding:.55rem .9rem;font-size:1.05rem}
+.pas-a-pas .petit-val{width:auto;margin-top:8px;padding:.4rem .9rem;font-size:.95rem}
+.pas-a-pas p a{color:var(--cobalt);font-weight:700}
+a.copier-grand{text-decoration:none}
+.plus-tard{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:.92rem;color:var(--doux);padding-right:2.8rem}
+.plus-tard button{display:inline-flex;align-items:center;gap:.4rem;border:1px solid var(--trait);background:var(--carte);border-radius:999px;padding:.35rem .85rem;cursor:pointer;font-size:.9rem;color:var(--encre);transition:border-color .5s var(--ease), transform .8s var(--lent)}
+.plus-tard button:hover{border-color:var(--cobalt);transform:scale(1.03)}
+.plus-tard button svg{width:.95rem;height:.95rem;color:var(--doux)}
+
+/* Jour 1 : la mémoire, la veille, puis le reste */
+.g-j1{grid-template-columns:1fr 1fr 1.15fr}
+.j1-grand{justify-content:flex-start;gap:.8rem}
+.j1-haut{display:flex;align-items:center;gap:.7rem}
+.j1-rang{width:2.6rem;height:2.6rem;border-radius:50%;background:var(--signal);color:var(--encre);display:grid;place-items:center;font-family:var(--titre);font-weight:700;font-size:1.25rem}
+.j1-etiq{font-family:var(--titre);font-weight:600;color:var(--doux)}
+.j1-ico{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;color:var(--cobalt)}
+.j1-ico svg{width:clamp(80px,17vh,150px);height:clamp(80px,17vh,150px);transition:transform .9s var(--lent)}
+.j1-grand:hover .j1-ico svg{transform:scale(1.08)}
+.j1-grand h3{font-size:1.6rem}
+.j1-plus{background:var(--carte);border:1px solid var(--trait);border-radius:12px;padding:clamp(14px,2.4vh,26px) clamp(14px,1.5vw,24px);display:flex;flex-direction:column;gap:clamp(6px,1.2vh,12px);min-height:0}
+.j1-plus h3{font-size:1.35rem}
+.j1-plus > p{color:var(--doux);font-size:.92rem;margin-top:-4px}
+.j1-ligne{flex:1;min-height:0;display:flex;align-items:center;gap:14px;text-align:left;border:1px solid var(--trait);border-radius:10px;background:var(--carte);padding:8px 14px;cursor:pointer;
+  transition:transform .8s var(--lent), border-color .6s var(--ease), box-shadow .8s var(--lent)}
+.j1-ligne:hover{transform:scale(1.02);border-color:var(--cobalt);box-shadow:0 12px 24px -18px rgba(0,25,168,.55)}
+.j1-ligne > span:nth-child(2){flex:1;min-width:0;display:flex;flex-direction:column}
+.j1-ligne b{font-family:var(--titre);font-weight:600;font-size:1.1rem}
+.j1-ligne small{color:var(--doux);font-size:.85rem;line-height:1.3;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.j1-pico{flex:none;width:2.6rem;height:2.6rem;border-radius:10px;background:var(--teinte);color:var(--cobalt);display:grid;place-items:center}
+.j1-pico svg{width:58%;height:58%}
+.j1-ok{flex:none;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--signal);color:var(--encre);display:grid;place-items:center;transform:scale(0);transition:transform .6s var(--ease)}
+.j1-ok svg{width:.9rem;height:.9rem}
+.j1-ligne.fait .j1-ok{transform:scale(1)}
+.f-panneau .grand-ico{position:absolute;top:clamp(18px,3vh,34px);left:clamp(18px,2vw,30px);width:clamp(5rem,16vh,8rem);height:clamp(5rem,16vh,8rem);color:#fff}
+.f-panneau .grand-ico svg{width:100%;height:100%}
+
+/* Skills */
+.g-skills{grid-template-columns:1.25fr 1fr 1fr}
+.tuile.skill-perso{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.tuile.skill-perso h3,.tuile.skill-perso .gros{color:#fff}
+.tuile.skill-perso .sous{color:#D5DCFF}
+.tuile.skill-perso .marque-un{background:var(--signal)}
+.form-mem{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;padding-right:2.6rem}
+.form-mem label{display:flex;flex-direction:column;gap:5px;font-family:var(--titre);font-weight:600;font-size:.95rem}
+.form-mem label span{font-family:var(--police);font-weight:400;font-size:.82rem;color:var(--doux)}
+.form-mem textarea{font:inherit;font-family:var(--police);font-weight:400;font-size:.92rem;resize:none;height:2.6em;padding:.45rem .65rem;border:1px solid var(--trait);border-radius:8px;background:var(--papier);color:var(--encre);transition:border-color .4s var(--ease), box-shadow .4s var(--ease)}
+.form-mem textarea:focus{outline:none;border-color:var(--cobalt);box-shadow:0 0 0 3px rgba(0,25,168,.12)}
+.choix{display:flex;flex-wrap:wrap;gap:6px}
+.choix button{border:1px solid var(--trait);background:var(--carte);border-radius:999px;padding:.3rem .75rem;cursor:pointer;font-family:var(--police);font-weight:400;font-size:.85rem;transition:all .4s var(--ease)}
+.choix button:hover{border-color:var(--cobalt)}
+.choix button[aria-pressed="true"]{background:var(--cobalt);border-color:var(--cobalt);color:#fff}
+.rappel{font-size:.85rem;color:var(--doux);padding-right:2.6rem}
+.etapes-inst{list-style:none;margin:0;padding:0 2.8rem 0 0;display:grid;gap:12px}
+.etapes-inst li{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--trait);border-radius:10px;padding:.75rem .9rem;font-size:1rem}
+.etapes-inst code{font-family:Consolas,monospace;font-size:.88rem;background:var(--papier);padding:.1rem .35rem;border-radius:4px}
+
+/* Bulle et avis */
+#bulle{position:fixed;z-index:30;max-width:320px;background:var(--encre);color:#fff;font-size:.86rem;line-height:1.4;padding:.55rem .75rem;border-radius:8px;pointer-events:none;opacity:0;transform:translateY(6px);transition:opacity .35s var(--ease), transform .5s var(--ease)}
+#bulle.visible{opacity:1;transform:none}
+#avis{position:fixed;left:50%;bottom:clamp(12px,3vh,28px);transform:translate(-50%,28px);z-index:40;display:flex;align-items:center;gap:.8rem;max-width:min(780px,calc(100% - 32px));
+  background:var(--encre);color:#fff;padding:.75rem .8rem .75rem 1.1rem;border-radius:12px;border-left:4px solid var(--signal);opacity:0;pointer-events:none;transition:opacity .45s var(--ease), transform .7s var(--ease)}
+#avis.visible{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#avis kbd{color:var(--encre)}
+#avis button{flex:none;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;border-radius:999px;padding:.3rem .9rem;cursor:pointer;transition:background-color .3s var(--ease)}
+#avis button:hover{background:rgba(255,255,255,.12)}
+#avis button.action{background:var(--signal);border-color:var(--signal);color:var(--encre);font-weight:700}
+
+footer{padding:.35rem clamp(16px,2.6vw,44px) .65rem;color:var(--doux);font-size:.8rem;display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+footer button{background:none;border:0;color:var(--doux);text-decoration:underline;cursor:pointer;font-size:.8rem;padding:0}
+
+@media (max-width:860px), (max-height:540px){
+  body{height:auto;min-height:100dvh;overflow:auto}
+  .vue{height:auto}
+  .parcours .nom{display:none}
+  .chemin{flex-direction:column}
+  .carte{min-height:220px}
+  .carte:not(:last-child)::after{display:none}
+  .g-3,.g-6,.g-10{grid-template-columns:1fr 1fr;grid-template-rows:none;grid-auto-rows:minmax(170px,auto)}
+  .site{grid-template-columns:1fr}
+  .saisie{flex-wrap:wrap}
+  .fenetre{grid-template-columns:1fr}
+  .f-panneau{min-height:200px}
+  .phrases,.geste{grid-template-columns:1fr}
+  .voile{align-items:flex-start;overflow:auto}
+  .fenetre{max-height:none}
+}
+</style>
+</head>
+<body>
+
+<header>
+  <button class="marque" id="marque" type="button" data-bulle="Revient à votre parcours.">
+    <h1>Atelier agents IA</h1>
+  </button>
+  <nav class="parcours" id="parcours" aria-label="Votre parcours"></nav>
+  <button class="btn-tete" id="btn-skills" type="button">Skills</button>
+  <button class="btn-tete" id="btn-aide" type="button">Aide</button>
+</header>
+
+<main>
+
+  <section class="vue" id="v-accueil" aria-label="Votre parcours">
+    <div class="chapeau"><h2>Votre parcours</h2><p>Cliquez sur la carte bleue. Chaque étape faite ouvre la suivante.</p></div>
+    <div class="chemin" id="piscine"></div>
+  </section>
+
+  <section class="vue" id="v-commencer" aria-labelledby="t-commencer">
+    <div class="chapeau"><h2 id="t-commencer">Commencer</h2><p>Trois gestes, une seule fois.</p></div>
+    <div class="grille g-3" id="g-commencer"></div>
+  </section>
+
+  <section class="vue" id="v-site" aria-labelledby="t-site">
+    <div class="chapeau"><h2 id="t-site">Créer un site</h2><p>Une adresse, un clic.</p></div>
+    <div class="site">
+      <div class="saisie anime" style="--i:0">
+        <label for="adresse">Un site dont vous aimez le design</label>
+        <input type="url" id="adresse" inputmode="url" spellcheck="false" autocomplete="off" placeholder="www.exemple.com">
+        <span class="etat-adr" id="etat-adresse" aria-live="polite"></span>
+      </div>
+      <button class="tuile anime" style="--i:1" type="button" id="site-claude" data-bulle="Ouvre l'application Claude avec la consigne déjà écrite. La première fois, le navigateur demande d'ouvrir Claude : acceptez. La consigne est aussi copiée."></button>
+      <button class="tuile anime" style="--i:2" type="button" id="site-chatgpt" data-bulle="Ouvre ChatGPT dans un nouvel onglet, avec la consigne. Elle est aussi copiée : Ctrl + V si besoin, puis Entrée."></button>
+      <div class="retouches anime" style="--i:3" id="retouches"><h3>Puis une retouche</h3></div>
+    </div>
+  </section>
+
+  <section class="vue" id="v-jour1" aria-labelledby="t-jour1">
+    <div class="chapeau"><h2 id="t-jour1">Agents du jour 1</h2><p>D'abord la mémoire, puis la veille. Le reste, quand vous voulez.</p></div>
+    <div class="grille g-j1" id="g-jour1"></div>
+  </section>
+
+  <section class="vue" id="v-jour2" aria-labelledby="t-jour2">
+    <div class="chapeau"><h2 id="t-jour2">Agents du jour 2</h2><p>D'abord le kit, puis les agents de votre service.</p></div>
+    <div class="grille g-10" id="g-jour2"></div>
+  </section>
+
+  <section class="vue" id="v-skills" aria-labelledby="t-skills">
+    <div class="chapeau"><h2 id="t-skills">Vos skills</h2><p>Un skill est un savoir que Claude garde et utilise de lui-même, dans toutes vos conversations.</p></div>
+    <div class="grille g-skills" id="g-skills"></div>
+  </section>
+
+  <section class="vue" id="v-aide" aria-labelledby="t-aide">
+    <div class="chapeau"><h2 id="t-aide">Aide</h2><p>Cliquez sur votre cas.</p></div>
+    <div class="grille g-6" id="g-aide"></div>
+  </section>
+
+</main>
+
+<div class="voile" id="voile" aria-hidden="true">
+  <div class="fenetre" id="fenetre" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="f-titre">
+    <button class="fermer" id="fermer" type="button" aria-label="Fermer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>
+    </button>
+    <div class="f-panneau" id="f-panneau"></div>
+    <div class="f-corps" id="f-corps"></div>
+  </div>
+</div>
+
+<div id="bulle" role="tooltip"></div>
+<div id="avis" role="status" aria-live="polite"><div id="avis-msg"></div><span id="avis-actions"></span><button type="button" id="avis-fermer">Fermer</button></div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Pictos (peu, et seulement utiles) ---------- */
+  var P = {
+    copier: '<rect x="8.5" y="8.5" width="11" height="11" rx="1.5"/><path d="M15.5 8.5V5.5a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1h3"/>',
+    coche: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    cadenas: '<rect x="5" y="10.5" width="14" height="10" rx="1.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    telecharger: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>',
+    ici: '<circle cx="12" cy="12" r="3.2"/><circle cx="12" cy="12" r="8"/>',
+    memoire: '<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19v-3"/><path d="M9 7.5h6M9 11h6"/>',
+    veille: '<circle cx="11" cy="11" r="6.5"/><path d="m20.5 20.5-4.9-4.9"/><path d="M8 11a3 3 0 0 1 3-3"/>',
+    emails: '<rect x="3" y="5" width="18" height="14" rx="1.5"/><path d="m3.5 7 8.5 6 8.5-6"/>',
+    guides: '<path d="M10 6h10M10 12h10M10 18h10"/><path d="m3.5 6 1.5 1.5L8 4.5M3.5 12l1.5 1.5 3-3M3.5 18l1.5 1.5 3-3"/>',
+    reunions: '<circle cx="8.5" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a5.5 5.5 0 0 1 11 0"/><path d="M15 15.6A4 4 0 0 1 21.5 19"/>',
+    posts: '<path d="M4 10v4a1 1 0 0 0 1 1h2.5l7.5 5V4L7.5 9H5a1 1 0 0 0-1 1z"/><path d="M18.5 8.5a5 5 0 0 1 0 7"/>',
+    fleche: '<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>'
+  };
+  function svg(nom, epais){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (epais || 2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + P[nom] + '</svg>'; }
+  function esc(s){ return String(s).replace(/[&<>"]/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;"}[c]; }); }
+  function typo(racine){
+    var w = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, null), n;
+    while ((n = w.nextNode())) {
+      var v = n.nodeValue, r = v.replace(/ ([:;?!»])/g, " $1").replace(/« /g, "« ");
+      if (r !== v) n.nodeValue = r;
+    }
+  }
+
+  /* ---------- Dessins des gestes (200 x 104) ---------- */
+  var C = { cobalt:"#0019A8", encre:"#14161F", doux:"#525870", trait:"#D3D9E6", papier:"#EEF1F7", signal:"#F2B705", ecran:"#1D2030", ecran2:"#2A2E42", vert:"#0A7A55", clair:"#8FA2FF" };
+  function curseur(x, y){ return '<path transform="translate(' + x + ' ' + y + ')" d="M0 0v15l4-3.5 2.6 6 2.6-1.1-2.6-6H12z" fill="#fff" stroke="' + C.encre + '" stroke-width="1.2" stroke-linejoin="round"/>'; }
+  function fenetre(x, y, w, h, sombre){
+    var p = sombre ? "#4A4F66" : C.trait;
+    return '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" rx="6" fill="' + (sombre ? C.ecran : "#fff") + '" stroke="' + (sombre ? C.ecran : C.trait) + '"/>' +
+      '<circle cx="' + (x + 8) + '" cy="' + (y + 7) + '" r="1.8" fill="' + p + '"/><circle cx="' + (x + 14) + '" cy="' + (y + 7) + '" r="1.8" fill="' + p + '"/><circle cx="' + (x + 20) + '" cy="' + (y + 7) + '" r="1.8" fill="' + p + '"/>';
+  }
+  function dessinTelecharger(){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + fenetre(20, 6, 160, 92) +
+      '<text x="100" y="40" text-anchor="middle" class="il-txt-b">Claude pour ordinateur</text>' +
+      '<rect x="58" y="52" width="84" height="24" rx="5" fill="' + C.cobalt + '"/>' +
+      '<path d="M78 58v9m-4-4 4 4 4-4M73 71h10" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<text x="108" y="68" text-anchor="middle" class="il-txt il-blanc" style="font-weight:700">Windows</text>' + curseur(128, 66) + '</svg>';
+  }
+  function dessinZip(jour){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' +
+      '<path d="M22 18h30l12 12v52H22z" fill="#fff" stroke="' + C.doux + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M52 18v12h12" fill="none" stroke="' + C.doux + '" stroke-width="1.4" stroke-linejoin="round"/>' +
+      '<path d="M37 24h4M37 31h4M37 38h4M37 45h4" stroke="' + C.doux + '" stroke-width="2"/>' +
+      '<rect x="35" y="51" width="8" height="10" rx="1.5" fill="' + C.signal + '"/>' +
+      '<text x="43" y="96" text-anchor="middle" class="il-txt">jour ' + jour + '.zip</text>' +
+      '<path d="M76 50h44" stroke="' + C.cobalt + '" stroke-width="2" stroke-dasharray="4 4"/>' +
+      '<path d="m114 44 7 6-7 6" fill="none" stroke="' + C.cobalt + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<path d="M130 26h18l6 6h26a3 3 0 0 1 3 3v42a3 3 0 0 1-3 3h-50a3 3 0 0 1-3-3V29a3 3 0 0 1 3-3z" fill="' + C.cobalt + '"/>' +
+      '<rect x="138" y="44" width="36" height="24" rx="3" fill="#fff"/>' +
+      '<text x="156" y="59" text-anchor="middle" class="il-txt" style="font-size:7.5px;font-weight:700">Kit jour ' + jour + '</text>' +
+      '<text x="156" y="96" text-anchor="middle" class="il-txt">Documents</text></svg>';
+  }
+  function dessinOuvrir(){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + fenetre(14, 4, 172, 96, true) +
+      '<rect x="62" y="14" width="76" height="16" rx="8" fill="' + C.ecran2 + '"/>' +
+      '<text x="80" y="25" text-anchor="middle" class="il-txt" style="fill:#9AA0B5">Home</text>' +
+      '<rect x="101" y="16" width="35" height="12" rx="6" fill="' + C.cobalt + '"/>' +
+      '<text x="118.5" y="25" text-anchor="middle" class="il-txt il-blanc" style="font-weight:700">Code</text>' +
+      '<rect x="26" y="40" width="96" height="16" rx="4" fill="' + C.ecran2 + '" stroke="' + C.signal + '" stroke-width="1.2"/>' +
+      '<path d="M31 44h5l1.5 1.5H42v6.5H31z" fill="' + C.signal + '"/>' +
+      '<text x="47" y="51" class="il-txt" style="fill:#fff;font-size:7.5px">Kit Agents Claude</text>' +
+      '<rect x="26" y="64" width="148" height="26" rx="5" fill="' + C.ecran2 + '"/>' +
+      '<rect x="114" y="73" width="52" height="11" rx="5.5" fill="none" stroke="' + C.signal + '" stroke-width="1.2"/>' +
+      '<text x="140" y="81" text-anchor="middle" class="il-txt" style="fill:' + C.signal + ';font-size:7px;font-weight:700">Accept edits</text></svg>';
+  }
+  function dessinCliquer(verbe){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' +
+      '<rect x="38" y="30" width="110" height="38" rx="7" fill="' + C.cobalt + '"/>' +
+      '<text x="60" y="54" class="il-txt-b" style="fill:#fff;font-size:13px">' + esc(verbe) + '</text>' +
+      '<g transform="translate(128 39)" fill="none" stroke="#D5DCFF" stroke-width="1.3"><rect x="3" y="3" width="8" height="8" rx="1.2"/><path d="M8 3V1H1v7h2"/></g>' +
+      '<rect x="112" y="76" width="56" height="18" rx="9" fill="#E3F4EC"/>' +
+      '<path d="m121 85 3 3 5-6" fill="none" stroke="' + C.vert + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<text x="149" y="88" text-anchor="middle" class="il-txt" style="fill:' + C.vert + ';font-weight:700">Copié</text>' + curseur(124, 50) + '</svg>';
+  }
+  function dessinColler(phrase){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + fenetre(8, 4, 184, 96, true) +
+      '<rect x="20" y="50" width="160" height="38" rx="6" fill="' + C.ecran2 + '" stroke="' + C.clair + '" stroke-width="1"/>' +
+      '<text x="30" y="73" class="il-txt" style="fill:#fff;font-size:10px">' + esc(phrase) + '</text>' +
+      '<g transform="translate(60 18)"><rect width="30" height="20" rx="4" fill="#fff"/><rect y="17" width="30" height="3" rx="1.5" fill="' + C.trait + '"/><text x="15" y="13" text-anchor="middle" class="il-txt" style="font-weight:700">Ctrl</text></g>' +
+      '<text x="100" y="32" text-anchor="middle" class="il-txt-b" style="fill:#fff">+</text>' +
+      '<g transform="translate(110 18)"><rect width="22" height="20" rx="4" fill="#fff"/><rect y="17" width="22" height="3" rx="1.5" fill="' + C.trait + '"/><text x="11" y="13" text-anchor="middle" class="il-txt" style="font-weight:700">V</text></g></svg>';
+  }
+  function dessinEntree(){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' +
+      '<path d="M70 14h62v58H92v-18H70z" fill="#fff" stroke="' + C.encre + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M70 54h22v18h40v4H66V54z" fill="' + C.trait + '"/>' +
+      '<text x="111" y="34" text-anchor="middle" class="il-txt-b">Entrée</text>' +
+      '<path d="M120 42v8h-16m4-4-4 4 4 4" fill="none" stroke="' + C.encre + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      '<rect x="56" y="84" width="88" height="16" rx="8" fill="#E3F4EC"/>' +
+      '<text x="100" y="95" text-anchor="middle" class="il-txt" style="fill:' + C.vert + ';font-weight:700">L\'agent se met au travail</text></svg>';
+  }
+  function dessinAjouter(){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + fenetre(10, 4, 180, 96) +
+      '<text x="24" y="30" class="il-txt-b">Skills</text>' +
+      '<rect x="146" y="18" width="30" height="16" rx="5" fill="' + C.cobalt + '"/><path d="M161 21.5v9M156.5 26h9" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>' +
+      '<rect x="24" y="44" width="152" height="18" rx="4" fill="' + C.papier + '"/><text x="32" y="56" class="il-txt">Create skill</text>' +
+      '<rect x="24" y="68" width="152" height="18" rx="4" fill="#E4E8F9" stroke="' + C.cobalt + '" stroke-width="1"/><text x="32" y="80" class="il-txt" style="font-weight:700;fill:' + C.cobalt + '">Upload a skill</text>' +
+      '<path d="M150 70v9" stroke="' + C.cobalt + '" stroke-width="1.6" stroke-linecap="round"/><path d="m146.5 73.5 3.5-3.5 3.5 3.5" fill="none" stroke="' + C.cobalt + '" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+      curseur(162, 76) + '</svg>';
+  }
+  function dessinChoix(nom, couleur){
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + fenetre(14, 6, 172, 92) +
+      '<text x="100" y="36" text-anchor="middle" class="il-txt-b" style="font-size:12px">' + nom + '</text>' +
+      '<rect x="30" y="50" width="140" height="30" rx="6" fill="' + C.papier + '" stroke="' + couleur + '" stroke-width="1.2"/>' +
+      '<rect x="38" y="58" width="80" height="4" rx="2" fill="' + C.trait + '"/><rect x="38" y="67" width="56" height="4" rx="2" fill="' + C.trait + '"/>' +
+      '<circle cx="156" cy="65" r="8" fill="' + couleur + '"/><path d="M156 69v-8m-3.5 3.5 3.5-3.5 3.5 3.5" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  }
+
+  /* ---------- Données ---------- */
+  var KITS = { "1": { nom:"Kit Agents Claude, jour 1", zip:"Kit Agents Claude, jour 1.zip" }, "2": { nom:"Kit Agents Claude, jour 2", zip:"Kit Agents Claude, jour 2.zip" } };
+
+  var GESTES = [
+    { cle:"c1", n:"1", nom:"Télécharger Claude", dessin:dessinTelecharger, lien:"https://claude.com/download",
+      bulle:"Ouvre la page de téléchargement de Claude. Choisissez Windows, installez, connectez-vous." },
+    { cle:"c2", n:"2", nom:"Télécharger le kit", dessin:function(){ return dessinZip(1); }, zip:"1",
+      bulle:"Télécharge le kit du jour 1. Ouvrez le zip, puis faites glisser le dossier dans Documents." },
+    { cle:"c3", n:"3", nom:"Ouvrir le kit dans Claude", dessin:dessinOuvrir, fenetre:true,
+      bulle:"Montre comment ouvrir le kit dans Claude : onglet Code, le dossier, Accept edits." }
+  ];
+
+  var AGENTS = [
+    { kit:"1", n:"00", nom:"Mémoire d'entreprise", fait:"Apprend votre entreprise, pour tous les autres agents.", avant:"Quelques documents de l'entreprise, si vous en avez. Rien de personnel.", premier:true },
+    { kit:"1", n:"01", nom:"Emails", fait:"Trie votre boîte chaque matin et prépare les réponses.", avant:"Le connecteur Outlook ou Gmail, ou vos emails dans Entrée.", seul:"chaque jour ouvré à 7 h 30" },
+    { kit:"1", n:"02", nom:"Veille", fait:"Fait la veille de vos sujets, avec la source et la date de chaque information.", avant:"Vos sujets, trois au plus.", seul:"chaque lundi à 7 h" },
+    { kit:"1", n:"03", nom:"Guides de procédures", fait:"Écrit un guide pas à pas à partir de vos explications.", avant:"Rien. Une tâche à expliquer." },
+    { kit:"1", n:"04", nom:"Comptes rendus", fait:"Fait le compte rendu, les actions et l'email de suivi.", avant:"Le connecteur Teams, ou vos notes dans Entrée." },
+    { kit:"1", n:"05", nom:"Posts LinkedIn", fait:"Prépare vos posts LinkedIn. Vous relisez et vous publiez.", avant:"Une idée, une note ou un document.", seul:"le lundi à 8 h, si vous le choisissez" },
+    { kit:"2", n:"00", nom:"Mémoire d'entreprise", fait:"Apprend votre entreprise, pour tous les autres agents.", avant:"La mémoire du jour 1 : copiez « Mémoire de l'entreprise.md » dans le dossier Mémoire du kit du jour 2.", premier:true },
+    { kit:"2", n:"10", nom:"Audit et contrôle", fait:"Fait le rapport à partir de vos constats et suit les recommandations.", avant:"Vos constats, et votre registre des recommandations.", pour:"Audit, inspection, contrôle interne, stratégie" },
+    { kit:"2", n:"11", nom:"Marchés et contrats", fait:"Fait la fiche de chaque contrat et la liste des échéances.", avant:"Vos marchés et contrats (Word ou PDF texte).", pour:"Marchés, juridique, conformité, ingénierie financière", seul:"chaque lundi à 8 h 30" },
+    { kit:"2", n:"12", nom:"Contrôle des chiffres", fait:"Compare vos exports et signale les écarts.", avant:"Vos exports en CSV ou Excel.", pour:"Finance, recouvrement, recettes" },
+    { kit:"2", n:"13", nom:"Visite terrain", fait:"Fait le rapport de visite et la liste des actions.", avant:"Vos notes de visite et vos photos.", pour:"Travaux et entretien, HSE, qualité" },
+    { kit:"2", n:"14", nom:"Clients et communication", fait:"Trie les réclamations et prépare les réponses et communiqués.", avant:"Les réclamations reçues, ou les faits à annoncer.", pour:"Relation client, communication, marketing" },
+    { kit:"2", n:"15", nom:"Synthèse direction", fait:"Résume en une page le travail de la semaine des autres agents.", avant:"Que d'autres agents du kit aient déjà travaillé.", pour:"Direction générale, assistanat, stratégie", seul:"chaque lundi à 9 h" },
+    { kit:"2", n:"16", nom:"RH", fait:"Fiches de poste, plan de formation, notes de service. Sans données individuelles.", avant:"Fiches de poste, organigramme, besoins de formation.", pour:"RH, formation, RSE, paie et missions" },
+    { kit:"2", n:"17", nom:"Demandes internes", fait:"Trie les demandes, tient le suivi et prépare les relances.", avant:"Les demandes reçues, ou votre tableau de suivi.", pour:"Moyens généraux, informatique (DSI)" }
+  ];
+  AGENTS.forEach(function(a){ a.cle = "a" + a.kit + "-" + a.n; });
+  var ICO1 = { "00":"memoire", "01":"emails", "02":"veille", "03":"guides", "04":"reunions", "05":"posts" };
+  var SKILLS = {
+    "01": ["agent-01-emails", "Trie mes emails de ce matin."],
+    "02": ["agent-02-veille", "Fais ma veille de la semaine sur mes sujets."],
+    "03": ["agent-03-guides-procedures", "Aide-moi à écrire le guide d'une procédure."],
+    "04": ["agent-04-comptes-rendus", "Fais le compte rendu de cette réunion."],
+    "05": ["agent-05-posts-linkedin", "Prépare un post LinkedIn à partir de cette idée."],
+    "10": ["agent-10-audit-controle", "Fais le rapport d'audit à partir de mes constats."],
+    "11": ["agent-11-marches-contrats", "Fais la fiche de ce contrat."],
+    "12": ["agent-12-controle-chiffres", "Compare ces deux exports et signale les écarts."],
+    "13": ["agent-13-visite-terrain", "Fais le rapport de ma visite terrain."],
+    "14": ["agent-14-clients-communication", "Prépare la réponse à cette réclamation."],
+    "15": ["agent-15-synthese-direction", "Fais la synthèse de la semaine pour la direction."],
+    "16": ["agent-16-rh", "Rédige la fiche de poste de ce métier."],
+    "17": ["agent-17-demandes-internes", "Trie ces demandes internes et fais le suivi."],
+    "00": ["ma-memoire-entreprise", "Que dit ma mémoire d'entreprise sur les sigles ?"]
+  };
+
+  var AIDE = [
+    { nom:"Où taper la phrase ?", cas:"Vous avez cliqué sur une phrase : elle est copiée.", faire:"Dans Claude, onglet <b>Code</b>, dossier du kit ouvert : cliquez dans la zone de message, <kbd>Ctrl</kbd> + <kbd>V</kbd>, puis <kbd>Entrée</kbd>.", dessin:function(){ return dessinColler("Agent 00 : installe-toi"); } },
+    { nom:"Claude ne trouve pas l'agent", cas:"Claude dit qu'il ne connaît pas l'agent.", faire:"Le dossier ouvert n'est pas le bon. Ouvrez celui qui contient <b>Mémoire</b> et les dossiers numérotés, pas le zip.", dessin:dessinOuvrir },
+    { nom:"Une autorisation est demandée", cas:"Une fenêtre demande « Allow ? » avant une commande.", faire:"Lisez la demande. Répondez <b>oui</b> ou <b>toujours autoriser</b> si elle correspond à ce que fait l'agent ; sinon, refusez." },
+    { nom:"Rien n'est arrivé à l'heure", cas:"Un agent qui travaille seul n'a rien produit.", faire:"Il ne tourne que si le PC est allumé et Claude ouvert. Page <b>Scheduled</b> : crayon (Edit), mode <b>Accept edits</b>, enregistrez, puis <b>Run now</b>." },
+    { nom:"Voir mes agents au travail", cas:"Chaque kit a son bureau d'agents, dessiné.", faire:"Dans le dossier du kit, ouvrez <b>Mon bureau d'agents.html</b> d'un double-clic." },
+    { nom:"Rien ne marche", cas:"La voie à la main, qui marche toujours.", faire:"Déposez votre fichier dans le dossier <b>Entrée</b> de l'agent et tapez « Agent XX : traitez ». Le résultat arrive dans <b>Sortie</b>." }
+  ];
+
+  var INSTALLER = ["Dans l’application Claude, ouvrez <b>Settings</b>, puis <b>Capabilities</b>, et activez <b>Code execution and file creation</b>.", "Ouvrez <b>Customize</b>, puis <b>Skills</b>. Cliquez sur <b>+</b>, puis <b>Create skill</b>, puis <b>Upload a skill</b>, et choisissez le fichier .zip téléchargé. Le skill sert alors dans vos conversations.", "Pour vos agents de l’onglet <b>Code</b> : ouvrez le zip et faites glisser le dossier qu’il contient dans <code>C:\\Users\\VOTRE-NOM\\.claude\\skills</code> (créez le dossier <code>skills</code> s’il n’existe pas)."];
+  var RETOUCHES = ["Mettez les coordonnées en haut de la page.", "Rendez la page plus aérée, avec de plus grands titres.", "Reprenez les couleurs du logo.", "Ajoutez un bouton pour appeler."];
+
+  /* ---------- Progression ---------- */
+  function lire(cle){ try { return window.localStorage.getItem(cle) || ""; } catch(e){ return ""; } }
+  function ecrire(cle, val){ try { if (val) window.localStorage.setItem(cle, val); else window.localStorage.removeItem(cle); } catch(e){} }
+  var FAIT = {};
+  try { FAIT = JSON.parse(lire("piscine.fait") || "{}") || {}; } catch(e){ FAIT = {}; }
+  function fait(k){ return !!FAIT[k]; }
+
+  var ETAPES = [
+    { id:"commencer", n:"1", nom:"Commencer", items: GESTES.map(function(g){ return g.cle; }) },
+    { id:"site", n:"2", nom:"Créer un site", items:["site"], requis:"commencer" },
+    { id:"jour1", n:"3", nom:"Agents du jour 1", items: ["a1-00", "a1-02", "a1-01", "a1-03", "a1-04", "a1-05"], requis:"commencer" },
+    { id:"jour2", n:"4", nom:"Agents du jour 2", items: ["k2"].concat(AGENTS.filter(function(a){ return a.kit === "2"; }).map(function(a){ return a.cle; })), requis:"jour1" }
+  ];
+  function etape(id){ return ETAPES.filter(function(e){ return e.id === id; })[0]; }
+  function nbFaits(e){ return e.items.filter(fait).length; }
+  function terminee(e){
+    if (e.id === "jour1") return fait("a1-00") && fait("a1-02");   // la mémoire, puis la veille
+    if (e.id === "jour2") return fait("a2-00") && nbFaits(e) >= 3;
+    return nbFaits(e) === e.items.length;
+  }
+  function libre(e){ return !e.requis || terminee(etape(e.requis)); }
+  function courante(){
+    for (var k = 0; k < ETAPES.length; k++) if (libre(ETAPES[k]) && !terminee(ETAPES[k])) return ETAPES[k].id;
+    return null;
+  }
+  function marquer(cle, val){
+    var avant = ETAPES.map(libre);
+    if (val) FAIT[cle] = 1; else delete FAIT[cle];
+    ecrire("piscine.fait", JSON.stringify(FAIT));
+    var apres = ETAPES.map(libre);
+    rafraichir();
+    for (var k = 0; k < ETAPES.length; k++) if (!avant[k] && apres[k]) {
+      var e = ETAPES[k];
+      montrerAvis("Étape " + e.n + " ouverte : <b>" + esc(e.nom) + "</b>.", 8000, { label:"Y aller", fn:function(){ aller(e.id, true); } });
+      return;
+    }
+  }
+
+  /* ---------- Outils ---------- */
+  function lienFichier(nom){ return nom.split("/").map(encodeURIComponent).join("/"); }
+  function copier(texte){
+    function secours(){
+      try { var t = document.createElement("textarea"); t.value = texte; t.setAttribute("readonly",""); t.style.position = "fixed"; t.style.opacity = "0";
+        document.body.appendChild(t); t.select(); var ok = document.execCommand("copy"); document.body.removeChild(t); return ok; } catch(e){ return false; }
+    }
+    try { if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(texte).then(function(){ return true; }, function(){ return secours(); }); } catch(e){}
+    return Promise.resolve(secours());
+  }
+  var douxMouvement = true;
+
+  var avis = document.getElementById("avis"), avisMsg = document.getElementById("avis-msg"), avisActions = document.getElementById("avis-actions"), minuteur = null;
+  function montrerAvis(html, duree, action){
+    avisMsg.innerHTML = html; typo(avisMsg);
+    avisActions.innerHTML = "";
+    if (action) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "action"; b.textContent = action.label;
+      b.addEventListener("click", function(){ cacherAvis(); action.fn(); });
+      avisActions.appendChild(b);
+    }
+    avis.classList.add("visible");
+    clearTimeout(minuteur); minuteur = setTimeout(cacherAvis, duree || 9000);
+  }
+  function cacherAvis(){ avis.classList.remove("visible"); }
+  document.getElementById("avis-fermer").addEventListener("click", cacherAvis);
+
+  var bulle = document.getElementById("bulle"), cibleBulle = null;
+  function montrerBulle(el){
+    var html = el.dataset.bulle; if (!html) return;
+    cibleBulle = el; bulle.innerHTML = html;
+    var r = el.getBoundingClientRect(), b = bulle.getBoundingClientRect(), m = 12;
+    var l = Math.max(m, Math.min(r.left + r.width/2 - b.width/2, window.innerWidth - b.width - m));
+    var h = r.top - b.height - 8; if (h < 8) h = Math.min(r.bottom + 8, window.innerHeight - b.height - m);
+    bulle.style.left = l + "px"; bulle.style.top = h + "px"; bulle.classList.add("visible");
+  }
+  function cacherBulle(){ cibleBulle = null; bulle.classList.remove("visible"); }
+  document.addEventListener("mouseover", function(e){
+    var el = e.target.closest ? e.target.closest("[data-bulle]") : null;
+    if (el && el !== cibleBulle) montrerBulle(el); else if (!el && cibleBulle) cacherBulle();
+  });
+  document.addEventListener("focusin", function(e){ var el = e.target.closest && e.target.closest("[data-bulle]"); if (el && el.matches(":focus-visible")) montrerBulle(el); });
+  document.addEventListener("focusout", cacherBulle);
+
+  /* ---------- Rendu ---------- */
+  var pisc = document.getElementById("piscine"), parcours = document.getElementById("parcours");
+  var vueActuelle = "accueil";
+
+  function dessinNumeros(liste){
+    var n = liste.length, cols = n > 6 ? 5 : 3, rows = Math.ceil(n / cols), tw = 34, th = 30, g = 8;
+    var lx = (200 - (cols * tw + (cols - 1) * g)) / 2, ly = (104 - (rows * th + (rows - 1) * g)) / 2, s = "";
+    liste.forEach(function(it, k){
+      var x = lx + (k % cols) * (tw + g), y = ly + Math.floor(k / cols) * (th + g), ok = fait(it.cle);
+      s += '<rect x="' + x + '" y="' + y + '" width="' + tw + '" height="' + th + '" rx="6" fill="' + (ok ? C.signal : "#E6EAF8") + '"/>' +
+        '<text x="' + (x + tw / 2) + '" y="' + (y + 20) + '" text-anchor="middle" class="il-txt-b" style="font-size:13px;fill:' + (ok ? C.encre : C.cobalt) + '">' + it.n + '</text>';
+    });
+    return '<svg viewBox="0 0 200 104" aria-hidden="true">' + s + '</svg>';
+  }
+  function dessinEtape(e){
+    if (e.id === "commencer") return dessinTelecharger();
+    if (e.id === "site") return dessinChoix("Votre site", C.cobalt);
+    if (e.id === "jour1") {
+      var s = "", ic = function(nom, x, y, tl, ok){
+        return '<rect x="' + x + '" y="' + y + '" width="' + tl + '" height="' + tl + '" rx="' + (tl / 5) + '" fill="' + (ok ? C.signal : "#E6EAF8") + '"/>' +
+          '<g transform="translate(' + (x + tl * .2) + ' ' + (y + tl * .2) + ') scale(' + (tl * .6 / 24) + ')" fill="none" stroke="' + (ok ? C.encre : C.cobalt) + '" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + P[nom] + '</g>';
+      };
+      s += ic("memoire", 30, 22, 60, fait("a1-00")) + ic("veille", 100, 22, 60, fait("a1-02"));
+      s += ic("emails", 30, 90, 26, fait("a1-01")) + ic("guides", 64, 90, 26, fait("a1-03")) + ic("reunions", 98, 90, 26, fait("a1-04")) + ic("posts", 132, 90, 26, fait("a1-05"));
+      return '<svg viewBox="0 0 190 124" aria-hidden="true">' + s + '</svg>';
+    }
+    return dessinNumeros(AGENTS.filter(function(a){ return a.kit === "2"; }));
+  }
+  function rendrePiscine(){
+    var ici = courante();
+    pisc.innerHTML = ETAPES.map(function(e, k){
+      var ok = terminee(e), ouvert = libre(e), estIci = e.id === ici, n = nbFaits(e);
+      var pt = ok && !estIci ? svg("coche", 2.6) : (ouvert ? e.n : svg("cadenas", 2));
+      var statut = estIci ? "Vous êtes ici" : ok ? "Fait" : !ouvert ? "Après l'étape " + etape(e.requis).n : "Ouvert";
+      return '<button type="button" class="carte' + (estIci ? ' ici' : '') + (ok ? ' ok' : '') + (ouvert ? '' : ' verrou') + '" style="--i:' + k + '" data-couloir="' + e.id + '">' +
+        '<span class="tete"><span class="pt">' + pt + '</span><span class="statut">' + statut + '</span></span>' +
+        '<span class="dessin-c">' + dessinEtape(e) + '</span>' +
+        '<span class="titre-c">' + esc(e.nom) + '</span>' +
+        '<span class="barre" aria-label="' + n + ' sur ' + e.items.length + '">' + e.items.map(function(it){ return '<i class="' + (fait(it) ? 'ok' : '') + '"></i>'; }).join("") + '</span>' +
+        (estIci ? '<span class="aller">' + (n ? "Continuer" : "Y aller") + svg("fleche", 2.4) + '</span>' : '') +
+      '</button>';
+    }).join("");
+    typo(pisc);
+  }
+
+  function rendreParcours(){
+    var ici = courante();
+    parcours.innerHTML = ETAPES.map(function(e, k){
+      var cls = "pas" + (terminee(e) ? " ok" : "") + (e.id === vueActuelle ? " ici" : "") + (libre(e) ? "" : " verrou");
+      var pt = terminee(e) ? svg("coche", 2.6) : (libre(e) ? e.n : svg("cadenas", 2.2));
+      return (k ? '<span class="lien"></span>' : '') + '<button type="button" class="' + cls + '" data-couloir="' + e.id + '" data-bulle="' + esc(e.nom) + (e.id === ici ? " : c'est votre étape." : "") + '"><span class="pt">' + pt + '</span><span class="nom">' + esc(e.nom) + '</span></button>';
+    }).join("");
+  }
+
+  function tuileHTML(o){
+    var balise = o.href ? "a" : "button";
+    var lien = o.href ? ' href="' + o.href + '"' + (o.cible ? ' target="_blank" rel="noopener"' : '') + (o.download ? ' download' : '') : ' type="button"';
+    return '<' + balise + ' class="tuile anime' + (o.fait ? ' fait' : '') + '"' + lien + (o.bulle ? ' data-bulle="' + esc(o.bulle) + '"' : '') + (o.attrs || '') + '>' +
+      '<span class="coche">' + svg("coche", 2.6) + '</span>' + (o.marque ? '<span class="marque-un">' + esc(o.marque) + '</span>' : '') +
+      (o.gros ? '<span class="gros etroit">' + o.gros + '</span>' : '') +
+      (o.dessin ? '<span class="dessin">' + o.dessin + '</span>' : '') +
+      '<span><h3>' + esc(o.nom) + '</h3>' + (o.sous ? '<p class="sous">' + esc(o.sous) + '</p>' : '') + '</span></' + balise + '>';
+  }
+
+  function rendreVues(){
+    document.getElementById("g-commencer").innerHTML = GESTES.map(function(g){
+      return tuileHTML({ gros:g.n, nom:g.nom, dessin:g.dessin(), fait:fait(g.cle), bulle:g.bulle,
+        href: g.lien || (g.zip ? lienFichier(KITS[g.zip].zip) : null), cible: !!g.lien, download: !!g.zip,
+        attrs:' data-geste="' + g.cle + '"' });
+    }).join("");
+    var j1 = function(n){ for (var i = 0; i < AGENTS.length; i++) if (AGENTS[i].kit === "1" && AGENTS[i].n === n) return i; };
+    var grand = function(n, rang, etiq){
+      var i = j1(n), a = AGENTS[i];
+      return '<button type="button" class="tuile anime j1-grand' + (fait(a.cle) ? ' fait' : '') + '" data-agent="' + i + '">' +
+        '<span class="coche">' + svg("coche", 2.6) + '</span>' +
+        '<span class="j1-haut"><span class="j1-rang">' + rang + '</span><span class="j1-etiq">' + etiq + '</span></span>' +
+        '<span class="j1-ico">' + svg(ICO1[n], 1.6) + '</span>' +
+        '<span><h3>' + esc(a.nom) + '</h3><p class="sous">' + esc(a.fait) + '</p></span></button>';
+    };
+    var petit = function(n){
+      var i = j1(n), a = AGENTS[i];
+      return '<button type="button" class="j1-ligne' + (fait(a.cle) ? ' fait' : '') + '" data-agent="' + i + '">' +
+        '<span class="j1-pico">' + svg(ICO1[n], 1.7) + '</span><span><b>' + esc(a.nom) + '</b><small>' + esc(a.fait) + '</small></span>' +
+        '<span class="j1-ok">' + svg("coche", 2.6) + '</span></button>';
+    };
+    var jour1 = grand("00", "1", "À faire d'abord") + grand("02", "2", "Ensuite") +
+      '<div class="j1-plus anime"><h3>Pour aller plus loin</h3><p>Dans l\'ordre que vous voulez.</p>' + ["01", "03", "04", "05"].map(petit).join("") + '</div>';
+    ["1","2"].forEach(function(kit){
+      var h = [];
+      if (kit === "2") h.push(tuileHTML({ gros:svg("telecharger", 1.6).replace('<svg', '<svg style="width:1em;height:1em"'), nom:"Kit du jour 2", sous:"À télécharger d'abord", fait:fait("k2"),
+        href:lienFichier(KITS["2"].zip), download:true, attrs:' data-geste="k2"', bulle:"Télécharge le kit du jour 2. Ouvrez le zip, rangez le dossier dans Documents, puis ouvrez-le dans Claude." }));
+      AGENTS.forEach(function(a, i){
+        if (a.kit !== kit) return;
+        h.push(tuileHTML({ gros:a.n, nom:a.nom, fait:fait(a.cle), marque: a.premier ? "En premier" : "", attrs:' data-agent="' + i + '"',
+          bulle: a.fait + (a.pour ? " Pour : " + a.pour + "." : "") }));
+      });
+      document.getElementById("g-jour" + kit).innerHTML = kit === "1" ? jour1 : h.join("");
+    });
+    document.getElementById("g-aide").innerHTML = AIDE.map(function(p, k){
+      return tuileHTML({ gros:"?", nom:p.nom, sous:p.cas, attrs:' data-aide="' + k + '"' });
+    }).join("");
+    typo(document.querySelector("main"));
+  }
+
+  function rafraichir(){
+    rendrePiscine(); rendreParcours();
+    // met à jour les coches des tuiles sans tout redessiner (garde les animations douces)
+    document.querySelectorAll("[data-geste]").forEach(function(t){ t.classList.toggle("fait", fait(t.dataset.geste)); });
+    document.querySelectorAll("[data-agent]").forEach(function(t){ if (t.closest(".fenetre")) return; t.classList.toggle("fait", fait(AGENTS[+t.dataset.agent].cle)); });
+  }
+
+  /* ---------- Fiche ---------- */
+  var voile = document.getElementById("voile"), fenetreEl = document.getElementById("fenetre"),
+      fPanneau = document.getElementById("f-panneau"), fCorps = document.getElementById("f-corps"), avantFenetre = null, minuteurFiche = null;
+  function ouvrirFenetre(panneau, corps){
+    clearTimeout(minuteurFiche);
+    fPanneau.innerHTML = panneau; fCorps.innerHTML = corps; typo(fenetreEl);
+    avantFenetre = document.activeElement;
+    voile.classList.add("ouvert"); voile.setAttribute("aria-hidden", "false");
+    void voile.offsetWidth; voile.classList.add("visible");
+    cacherBulle(); fenetreEl.focus({ preventScroll:true });
+    if (!(history.state && history.state.fiche)) history.pushState({ fiche:1, vue:vueActuelle }, "", location.href);
+  }
+  function fermerFenetre(parRetour){
+    if (!voile.classList.contains("ouvert")) return false;
+    if (!parRetour && history.state && history.state.fiche) { history.back(); return true; }
+    voile.classList.remove("visible"); voile.setAttribute("aria-hidden", "true"); cacherBulle();
+    clearTimeout(minuteurFiche);
+    minuteurFiche = setTimeout(function(){ voile.classList.remove("ouvert"); }, douxMouvement ? 420 : 0);
+    if (avantFenetre && avantFenetre.focus) avantFenetre.focus({ preventScroll:true });
+    return true;
+  }
+  document.getElementById("fermer").addEventListener("click", function(){ fermerFenetre(); });
+  voile.addEventListener("click", function(e){ if (e.target === voile) fermerFenetre(); });
+  if (history.state && history.state.fiche) history.replaceState({ vue:"accueil" }, "", location.href);
+
+  function boutonValider(cle, texteAFaire, texteFait){
+    return '<button type="button" class="valider' + (fait(cle) ? ' fait' : '') + '" data-valider="' + cle + '" data-a="' + esc(texteAFaire) + '" data-f="' + esc(texteFait) + '">' +
+      svg("coche", 2.4) + '<span>' + esc(fait(cle) ? texteFait : texteAFaire) + '</span></button>';
+  }
+  function phrases(a){
+    return [
+      { verbe:"Installer", dit:"Agent " + a.n + " : installe-toi", principale:true },
+      { verbe:"Lancer", dit:"Agent " + a.n + " : traitez" },
+      a.n === "00" ? { verbe:"Compléter", dit:"Agent 00 : interrogez-moi" } : { verbe:"Régler", dit:"Agent " + a.n + " : réglez-vous" }
+    ];
+  }
+  function ficheAgent(a){
+    var ph = phrases(a), ok = fait(a.cle), sk = SKILLS[a.n], memoire = a.n === "00";
+    var etape1 = memoire
+      ? '<li class="' + (ok ? 'fait' : 'actif') + '"><span class="pt">1</span><div><h4>Créez votre mémoire</h4><p>Huit questions sur votre entreprise : la page fabrique le skill et le télécharge.</p>' +
+          '<button type="button" class="copier-grand" data-skill="memoire" data-etape="1">' + svg("telecharger", 2) + '<span>Répondre et télécharger</span></button></div><span></span></li>'
+      : '<li class="' + (ok ? 'fait' : 'actif') + '"><span class="pt">1</span><div><h4>Téléchargez le skill</h4><p>Le fichier « ' + sk[0] + '.zip » arrive dans Téléchargements. Ne l\'ouvrez pas.</p>' +
+          '<a class="copier-grand" href="' + lienFichier("skills/" + sk[0] + ".zip") + '" download data-etape="1">' + svg("telecharger", 2) + '<span>Télécharger le skill</span></a></div><span></span></li>';
+    ouvrirFenetre(
+      (a.kit === "1" ? '<span class="grand-ico" aria-hidden="true">' + svg(ICO1[a.n], 1.3) + '</span>' : '<span class="grand etroit" aria-hidden="true">' + a.n + '</span>') +
+      '<h2 id="f-titre">' + esc(a.nom) + '</h2><p class="fait-txt">' + esc(a.fait) + '</p>' +
+      '<p class="petit">Il lui faut : ' + esc(a.avant) + '</p>',
+      '<ol class="pas-a-pas">' + etape1 +
+        '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">2</span><div><h4>Ajoutez-le dans Claude</h4><p>Dans Claude : <b>Customize</b>, <b>Skills</b>, <b>+</b>, <b>Upload a skill</b>, puis choisissez le fichier. <a href="#" data-skill="installer">Voir le détail</a></p>' +
+          '<button type="button" class="valider petit-val" data-etape="2">' + svg("coche", 2.4) + '<span>C\'est ajouté</span></button></div><span class="mini">' + dessinAjouter() + '</span></li>' +
+        '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">3</span><div><h4>Essayez-le</h4><p>Dans une nouvelle conversation, collez cette phrase, puis <kbd>Entrée</kbd>.</p>' +
+          '<button type="button" class="copier-grand" data-copie="' + esc(sk[1]) + '" data-etape="3">' + svg("copier", 2) + '<span>Copier « ' + esc(sk[1]) + ' »</span></button></div><span class="mini">' + dessinColler(sk[1].length > 34 ? sk[1].slice(0, 32) + "…" : sk[1]) + '</span></li>' +
+        '<li class="' + (ok ? 'fait' : '') + '"><span class="pt">4</span><div><h4>C\'est fait</h4><p>Cochez quand l\'agent a répondu.</p></div>' +
+          boutonValider(a.cle, "J'ai installé cet agent", "Agent installé") + '</li>' +
+      '</ol>' +
+      '<p class="plus-tard">Avec le kit, dans l\'onglet Code :' +
+        '<button type="button" data-copie="' + esc(ph[0].dit) + '">' + svg("copier", 2) + esc(ph[0].dit) + '</button>' +
+        '<button type="button" data-copie="' + esc(ph[1].dit) + '">' + svg("copier", 2) + esc(ph[1].dit) + '</button></p>');
+  }
+  var retourAgent = null;
+  function avancer(el){
+    var li = el.closest(".pas-a-pas > li"); if (!li) return;
+    var lis = Array.prototype.slice.call(li.parentNode.children), k = lis.indexOf(li);
+    li.className = "fait"; li.querySelector(".pt").innerHTML = svg("coche", 2.6);
+    if (lis[k + 1] && lis[k + 1].className !== "fait") lis[k + 1].className = "actif";
+  }
+  function ficheOuvrir(){
+    ouvrirFenetre(
+      '<span class="grand etroit" aria-hidden="true">3</span><h2 id="f-titre">Ouvrir le kit dans Claude</h2><p class="fait-txt">À refaire à chaque séance.</p>',
+      '<ol class="etapes">' +
+        '<li><div class="image">' + dessinOuvrir() + '</div><p><span class="rond">1</span>Dans Claude, onglet <b>Code</b>.</p></li>' +
+        '<li><div class="image">' + dessinZip(1) + '</div><p><span class="rond">2</span>Choisissez le dossier du kit, dans <b>Documents</b>.</p></li>' +
+        '<li><div class="image">' + dessinColler("Agent 00 : installe-toi") + '</div><p><span class="rond">3</span>Choisissez <b>Accept edits</b>, sous la zone de message.</p></li>' +
+      '</ol>' + boutonValider("c3", "C'est fait, le kit est ouvert", "Kit ouvert dans Claude"));
+  }
+  function ficheAide(k){
+    var p = AIDE[k];
+    ouvrirFenetre(
+      '<span class="grand etroit" aria-hidden="true">?</span><h2 id="f-titre">' + esc(p.nom) + '</h2>',
+      '<p class="cas">' + esc(p.cas) + '</p>' +
+      (p.dessin ? '<div class="geste" style="grid-template-columns:1fr 1fr"><div class="cadre"><div class="image" style="animation:none">' + p.dessin() + '</div></div></div>' : '') +
+      '<p class="faire"><b>Quoi faire.</b> ' + p.faire + '</p>');
+  }
+
+  /* ---------- Skills : mémoire créée ici, skills du kit à télécharger ---------- */
+  var QUESTIONS = [
+    { cle:"vous", titre:"Vous", q:"Qui êtes-vous et que faites-vous au sein de l'entreprise (nom, fonction, service, ce que vous faites au quotidien) ?" },
+    { cle:"activite", titre:"Activité", q:"En deux ou trois phrases, que fait votre entreprise ou votre service ?" },
+    { cle:"equipes", titre:"Équipes", q:"Avec quelles directions ou équipes travaillez-vous le plus, et qui les dirige (fonction) ?" },
+    { cle:"sigles", titre:"Sigles", q:"Quels sigles reviennent le plus dans vos emails et vos réunions, et que veulent-ils dire ?" },
+    { cle:"messagerie", titre:"Messagerie", q:"Quelle messagerie et quel outil de visio utilisez-vous ?", choix:["Outlook et Teams","Gmail et Google Meet","Outlook et Zoom"] },
+    { cle:"validation", titre:"Validation", q:"Par qui passe un courrier officiel ou une dépense avant de partir ?" },
+    { cle:"ton", titre:"Ton", q:"Vouvoiement ou tutoiement ?", choix:["Vouvoiement partout","Tutoiement en interne, vouvoiement à l'extérieur","Tutoiement partout"] },
+    { cle:"alerte", titre:"Alerte", q:"À qui signaler un email suspect ou une demande de changement de coordonnées bancaires ?" }
+  ];
+  var MEM = {};
+  try { MEM = JSON.parse(lire("piscine.memoire") || "{}") || {}; } catch(e){ MEM = {}; }
+
+  // Zip minimal (sans compression), fabriqué dans le navigateur : rien ne part sur internet.
+  function crc32(u8){
+    var crc = 0xFFFFFFFF;
+    for (var n = 0; n < u8.length; n++) { var c = (crc ^ u8[n]) & 0xFF; for (var k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xEDB88320 : c >>> 1; crc = (crc >>> 8) ^ c; }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+  }
+  function fabriquerZip(fichiers){
+    var enc = new TextEncoder(), parts = [], central = [], offset = 0;
+    fichiers.forEach(function(f){
+      var nm = enc.encode(f.nom), d = enc.encode(f.texte), crc = crc32(d);
+      var h = new DataView(new ArrayBuffer(30));
+      h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(12, 0x21, true);
+      h.setUint32(14, crc, true); h.setUint32(18, d.length, true); h.setUint32(22, d.length, true); h.setUint16(26, nm.length, true);
+      parts.push(new Uint8Array(h.buffer), nm, d);
+      var c = new DataView(new ArrayBuffer(46));
+      c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(14, 0x21, true);
+      c.setUint32(16, crc, true); c.setUint32(20, d.length, true); c.setUint32(24, d.length, true); c.setUint16(28, nm.length, true); c.setUint32(42, offset, true);
+      central.push(new Uint8Array(c.buffer), nm);
+      offset += 30 + nm.length + d.length;
+    });
+    var taille = central.reduce(function(s, a){ return s + a.length; }, 0);
+    var e = new DataView(new ArrayBuffer(22));
+    e.setUint32(0, 0x06054b50, true); e.setUint16(8, fichiers.length, true); e.setUint16(10, fichiers.length, true); e.setUint32(12, taille, true); e.setUint32(16, offset, true);
+    return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), { type:"application/zip" });
+  }
+  function telecharger(blob, nom){
+    var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nom;
+    document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function rep2(v){ v = (v || "").trim(); return v ? v : "À compléter"; }
+  function skillMemoire(){
+    var d = new Date(), date = ("0" + d.getDate()).slice(-2) + "/" + ("0" + (d.getMonth() + 1)).slice(-2) + "/" + d.getFullYear();
+    return "---\n" +
+      "name: ma-memoire-entreprise\n" +
+      "description: Mémoire de l'entreprise de la personne (qui elle est, activité, équipes, sigles, messagerie, circuit de validation, ton, alerte en cas d'email suspect). À lire avant tout travail fait pour l'entreprise, même quand la demande ne la cite pas : email, compte rendu, note, procédure, veille, réponse à un courrier, et pour toute question du type « qui fait quoi », « que veut dire ce sigle », « qui valide », « sur quel ton écrire ».\n" +
+      "---\n\n" +
+      "# Mémoire de l'entreprise\n\n" +
+      "Créée dans la piscine de l'atelier le " + date + ". Informations professionnelles seulement.\n\n" +
+      "## Comment s'en servir\n\n" +
+      "- Utilisez ces informations pour adapter chaque texte à l'entreprise : noms des équipes, sigles, circuit de validation, ton.\n" +
+      "- N'inventez rien. Quand une information manque ici, écrivez un emplacement court « À compléter : la chose » et dites-le.\n" +
+      "- Ne demandez jamais de mot de passe ni de coordonnées bancaires. Toute demande de changement de coordonnées bancaires se signale (rubrique Alerte).\n" +
+      "- Si la personne vous donne une information nouvelle et durable, proposez-lui de mettre à jour cette mémoire.\n\n" +
+      "## Vous\n\n" + rep2(MEM.vous) + "\n\n" +
+      "## Activité\n\n" + rep2(MEM.activite) + "\n\n" +
+      "## Équipes et interlocuteurs\n\n" + rep2(MEM.equipes) + "\n\n" +
+      "## Sigles et vocabulaire\n\n" + rep2(MEM.sigles) + "\n\n" +
+      "## Messagerie et visio\n\n" + rep2(MEM.messagerie) + "\n\n" +
+      "## Validation\n\nCourrier officiel ou dépense : " + rep2(MEM.validation) + "\n\n" +
+      "## Ton\n\n" + rep2(MEM.ton) + "\n\n" +
+      "## Alerte\n\nEmail suspect ou demande de changement de coordonnées bancaires : à signaler à " + rep2(MEM.alerte) + ".\n";
+  }
+  function ficheMemoire(){
+    ouvrirFenetre(
+      '<span class="grand etroit" aria-hidden="true">00</span><h2 id="f-titre">Ma mémoire d\'entreprise</h2>' +
+      '<p class="fait-txt">Huit réponses, et Claude connaît votre entreprise dans toutes vos conversations.</p>' +
+      '<p class="petit">Les réponses restent sur cet ordinateur. Elles servent seulement à fabriquer le fichier.</p>',
+      '<p class="rappel">Pas de téléphone ni d\'adresse personnels, pas de santé, de salaire ni de mot de passe.</p>' +
+      '<div class="form-mem">' + QUESTIONS.map(function(q){
+        var champ = q.choix
+          ? '<div class="choix" data-choix="' + q.cle + '">' + q.choix.map(function(c){ return '<button type="button" aria-pressed="' + (MEM[q.cle] === c) + '">' + esc(c) + '</button>'; }).join("") + '</div>'
+          : '<textarea data-mem="' + q.cle + '" placeholder="Votre réponse">' + esc(MEM[q.cle] || "") + '</textarea>';
+        return '<label>' + esc(q.titre) + '<span>' + esc(q.q) + '</span>' + champ + '</label>';
+      }).join("") + '</div>' +
+      '<button type="button" class="valider" id="creer-memoire">' + svg("telecharger", 2.2) + '<span>Créer mon skill mémoire</span></button>');
+  }
+  function ficheInstaller(){
+    ouvrirFenetre(
+      '<span class="grand etroit" aria-hidden="true">?</span><h2 id="f-titre">Installer un skill</h2><p class="fait-txt">Une seule fois par skill.</p>',
+      '<ol class="etapes-inst">' + INSTALLER.map(function(e, k){ return '<li><span class="rond">' + (k + 1) + '</span><span>' + e + '</span></li>'; }).join("") + '</ol>' +
+      '<p class="faire"><b>Pour vérifier.</b> Demandez à Claude&nbsp;: « Que dit ma mémoire d\'entreprise sur les sigles&nbsp;? ». Il doit répondre avec vos mots.</p>');
+  }
+  document.getElementById("g-skills").innerHTML =
+    tuileHTML({ gros:"00", nom:"Ma mémoire d'entreprise", sous:"Répondez à 8 questions : la piscine fabrique votre skill.", marque:"À faire d'abord", attrs:' data-skill="memoire"' }).replace('class="tuile anime', 'class="tuile anime skill-perso') +
+    tuileHTML({ gros:svg("telecharger", 1.6).replace('<svg', '<svg style="width:1em;height:1em"'), nom:"Rédaction administrative", sous:"Plan, style et précautions des textes à envoyer.", href:lienFichier("Skill redaction-administrative.zip"), download:true, attrs:' data-skill="redaction"', bulle:"Télécharge le skill « redaction-administrative ». Installez-le ensuite comme indiqué dans « Installer un skill »." }) +
+    tuileHTML({ gros:"?", nom:"Installer un skill", sous:"Où mettre le fichier téléchargé, en trois gestes.", attrs:' data-skill="installer"' });
+
+  /* ---------- Créer un site ---------- */
+  var adresse = document.getElementById("adresse"), etatAdresse = document.getElementById("etat-adresse");
+  var siteClaude = document.getElementById("site-claude"), siteChatgpt = document.getElementById("site-chatgpt");
+  function remplir(el, o){ var tmp = document.createElement("div"); tmp.innerHTML = tuileHTML(o); el.innerHTML = tmp.firstChild.innerHTML; }
+  remplir(siteClaude, { nom:"Avec Claude", dessin:dessinChoix("Claude", C.cobalt), marque:"Par défaut" });
+  remplir(siteChatgpt, { nom:"Avec ChatGPT", dessin:dessinChoix("ChatGPT", C.vert) });
+  document.getElementById("retouches").insertAdjacentHTML("beforeend", RETOUCHES.map(function(r){
+    return '<button type="button" class="ligne" data-copie-simple="' + esc(r) + '"><span>' + esc(r) + '</span>' + svg("copier", 1.8) + '</button>';
+  }).join(""));
+  adresse.value = lire("piscine.adresse");
+  function urlPropre(){
+    var v = (adresse.value || "").trim(); if (!v) return "";
+    if (!/^https?:\/\//i.test(v)) v = "https://" + v;
+    try { var u = new URL(v); if (!/\./.test(u.hostname)) return ""; return u.href; } catch(e){ return ""; }
+  }
+  function consigne(u){
+    return "Voici un site dont j'aime le design :\n" + (u || "[adresse du site]") + "\n\n" +
+      "Fais-moi une page web dans le même style et au même niveau de finition.\n\n" +
+      "Ce que je veux :\n" +
+      "1. Lis d'abord le site et ses pages principales, et regarde comment il est construit.\n" +
+      "2. Reprends sa construction le plus fidèlement possible : mêmes sections dans le même ordre, même mise en page, même rythme, polices les plus proches, mêmes proportions, même type de menu et de boutons.\n" +
+      "3. Reprends les mêmes animations et effets : apparitions au défilement, survols, menus, carrousels, transitions.\n" +
+      "4. Garde le même niveau de détail : tailles de texte, espacements, ombres, arrondis, icônes, états au survol. Rien de simplifié.\n" +
+      "5. Pour le contenu : si ce site est celui de mon organisation, garde ses textes et ses images. Sinon, n'en reprends ni les textes, ni les images, ni le logo : mets des contenus neutres et des emplacements courts, par exemple « À compléter : photo du produit ».\n" +
+      "6. N'invente aucune information.\n" +
+      "7. Le résultat doit marcher sur ordinateur comme sur téléphone. Montre-le dans un aperçu, en une seule page HTML que je peux télécharger.\n" +
+      "8. Avant de me le montrer, compare ta page au site, section par section, et corrige les écarts. À la fin, dis-moi en trois lignes ce qui est repris et ce qui reste à compléter.\n\n" +
+      "Écris en français.";
+  }
+  function majSite(){
+    var ok = !!urlPropre();
+    siteClaude.classList.toggle("inactif", !ok); siteChatgpt.classList.toggle("inactif", !ok);
+    etatAdresse.className = "etat-adr" + (ok ? " ok" : "");
+    etatAdresse.textContent = !adresse.value.trim() ? "Commencez ici" : (ok ? "Adresse prête" : "Adresse incomplète");
+    ecrire("piscine.adresse", adresse.value.trim());
+  }
+  adresse.addEventListener("input", majSite); majSite();
+  document.addEventListener("input", function(e){
+    var z = e.target; if (!z.dataset || !z.dataset.mem) return;
+    MEM[z.dataset.mem] = z.value; ecrire("piscine.memoire", JSON.stringify(MEM));
+  });
+  function envoyerSite(ou){
+    var u = urlPropre();
+    if (!u) { adresse.focus(); montrerAvis("Collez d'abord l'adresse du site, puis recliquez."); return; }
+    var c = consigne(u), q = encodeURIComponent(c);
+    copier(c);
+    marquer("site", true);
+    if (ou === "chatgpt") { window.open("https://chatgpt.com/?q=" + q, "_blank", "noopener"); return; }
+    // Claude : ouvre l'application pour ordinateur, consigne déjà écrite (lien claude:// de la documentation officielle).
+    // Si l'application ne prend pas la main, on propose le site en secours.
+    var parti = false;
+    function quitte(){ parti = true; }
+    window.addEventListener("blur", quitte, { once:true });
+    document.addEventListener("visibilitychange", quitte, { once:true });
+    window.location.href = "claude://claude.ai/new?q=" + q;
+    setTimeout(function(){
+      window.removeEventListener("blur", quitte);
+      if (parti) { montrerAvis("Claude s'ouvre avec la consigne. Appuyez sur <kbd>Entrée</kbd>. Si elle n'est pas écrite : <kbd>Ctrl</kbd> + <kbd>V</kbd>.", 9000); return; }
+      montrerAvis("L'application Claude ne s'est pas ouverte. La consigne est copiée.", 12000,
+        { label:"Ouvrir sur le site", fn:function(){ window.open("https://claude.ai/new?q=" + q, "_blank", "noopener"); } });
+    }, 1800);
+  }
+  siteClaude.addEventListener("click", function(){ envoyerSite("claude"); });
+  siteChatgpt.addEventListener("click", function(){ envoyerSite("chatgpt"); });
+
+  /* ---------- Navigation ---------- */
+  function aller(nom, pousser){
+    var vues = ["accueil","commencer","site","jour1","jour2","aide","skills"];
+    if (vues.indexOf(nom) === -1) nom = "accueil";
+    vueActuelle = nom;
+    document.querySelectorAll(".vue").forEach(function(v){
+      var active = v.id === "v-" + nom;
+      v.classList.toggle("active", active);
+      if (active) v.querySelectorAll(".grille > .anime").forEach(function(t, k){ t.style.setProperty("--i", k); });
+    });
+    document.body.classList.toggle("dans-etape", nom !== "accueil");
+    document.getElementById("btn-aide").classList.toggle("actif", nom === "aide");
+    document.getElementById("btn-skills").classList.toggle("actif", nom === "skills");
+    rendreParcours(); cacherBulle();
+    if (nom === "accueil") rendrePiscine();
+    if (pousser) {
+      var url = nom === "accueil" ? location.pathname + location.search : "#" + nom;
+      if ((location.hash || "") !== (nom === "accueil" ? "" : "#" + nom)) history.pushState({ vue:nom }, "", url);
+    }
+  }
+  function allerCouloir(id){
+    var e = etape(id);
+    if (libre(e)) { aller(id, true); return; }
+    var r = etape(e.requis);
+    montrerAvis("Cette étape s'ouvre après l'étape " + r.n + " : <b>" + esc(r.nom) + "</b>.", 9000, { label:"Ouvrir quand même", fn:function(){ aller(id, true); } });
+  }
+  document.getElementById("marque").addEventListener("click", function(){ aller("accueil", true); });
+  document.getElementById("btn-aide").addEventListener("click", function(){ aller(vueActuelle === "aide" ? "accueil" : "aide", true); });
+  document.getElementById("btn-skills").addEventListener("click", function(){ aller(vueActuelle === "skills" ? "accueil" : "skills", true); });
+  window.addEventListener("popstate", function(){
+    if (voile.classList.contains("ouvert")) { fermerFenetre(true); if (history.state && history.state.fiche) return; }
+    aller(location.hash.slice(1) || "accueil");
+  });
+
+  function marquerCopie(btn){
+    var v = btn.querySelector(".v"); if (!v) return;
+    btn.classList.add("copie"); v.textContent = "Copié";
+    var ic = btn.querySelector(".verbe svg"); if (ic) ic.innerHTML = P.coche;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(function(){ btn.classList.remove("copie"); v.textContent = btn.dataset.verbe; if (ic) ic.innerHTML = P.copier; }, 1800);
+  }
+
+  document.addEventListener("click", function(e){
+    if (!e.target.closest) return;
+    var el;
+    if ((el = e.target.closest("[data-couloir]"))) { allerCouloir(el.dataset.couloir); return; }
+    if ((el = e.target.closest("a[data-etape]"))) { avancer(el); el.classList.add("copie"); el.querySelector("span").textContent = "Téléchargé"; return; }
+    if ((el = e.target.closest("button[data-etape='2']"))) { avancer(el); el.classList.add("fait"); return; }
+    if ((el = e.target.closest("[data-skill]"))) {
+      e.preventDefault();
+      if (el.dataset.skill === "memoire") {
+        retourAgent = el.dataset.etape ? AGENTS.filter(function(x){ return x.n === "00" && document.getElementById("f-titre"); })[0] : null;
+        if (retourAgent) { var kitOuvert = document.querySelector(".pas-a-pas") && vueActuelle === "jour2" ? "2" : "1"; retourAgent = AGENTS.filter(function(x){ return x.n === "00" && x.kit === kitOuvert; })[0]; }
+        ficheMemoire(); return;
+      }
+      if (el.dataset.skill === "installer") { ficheInstaller(); return; }
+      montrerAvis("Le skill arrive dans <b>Téléchargements</b>. Installez-le ensuite.", 9000, { label:"Comment l'installer", fn:ficheInstaller });
+      return;
+    }
+    if ((el = e.target.closest("[data-choix] button"))) {
+      var groupe = el.parentNode; groupe.querySelectorAll("button").forEach(function(b){ b.setAttribute("aria-pressed", String(b === el)); });
+      MEM[groupe.dataset.choix] = el.textContent; ecrire("piscine.memoire", JSON.stringify(MEM)); return;
+    }
+    if ((el = e.target.closest("#creer-memoire"))) {
+      document.querySelectorAll("[data-mem]").forEach(function(z){ MEM[z.dataset.mem] = z.value.trim(); });
+      ecrire("piscine.memoire", JSON.stringify(MEM));
+      var vides = QUESTIONS.filter(function(q){ return !(MEM[q.cle] || "").trim(); }).length;
+      telecharger(fabriquerZip([{ nom:"ma-memoire-entreprise/SKILL.md", texte:skillMemoire() }]), "ma-memoire-entreprise.zip");
+      el.classList.add("fait"); el.querySelector("span").textContent = "Skill créé : ma-memoire-entreprise.zip";
+      if (retourAgent) {
+        var ag = retourAgent; retourAgent = null;
+        setTimeout(function(){ ficheAgent(ag); var b1 = document.querySelector(".pas-a-pas [data-etape='1']"); if (b1) { avancer(b1); b1.classList.add("copie"); b1.querySelector("span").textContent = "Mémoire téléchargée"; } }, 700);
+      }
+      montrerAvis("Votre skill est dans <b>Téléchargements</b>" + (vides ? " (" + vides + " réponse" + (vides > 1 ? "s" : "") + " à compléter plus tard)" : "") + ". Installez-le maintenant.", 12000, { label:"Comment l'installer", fn:ficheInstaller });
+      return;
+    }
+    if ((el = e.target.closest("[data-agent]"))) { ficheAgent(AGENTS[+el.dataset.agent]); return; }
+    if ((el = e.target.closest("[data-aide]"))) { ficheAide(+el.dataset.aide); return; }
+    if ((el = e.target.closest("[data-geste]"))) {
+      var g = el.dataset.geste;
+      if (g === "c3") { ficheOuvrir(); return; }
+      marquer(g, true);
+      if (g === "c2" || g === "k2") montrerAvis("Le kit arrive dans <b>Téléchargements</b>. Ouvrez-le, puis faites glisser le dossier dans <b>Documents</b>.", 9000);
+      return;
+    }
+    if ((el = e.target.closest("[data-valider]"))) {
+      var cle = el.dataset.valider, v = !fait(cle);
+      el.classList.toggle("fait", v); el.querySelector("span").textContent = v ? el.dataset.f : el.dataset.a;
+      marquer(cle, v);
+      if (v) setTimeout(fermerFenetre, douxMouvement ? 650 : 0);
+      return;
+    }
+    if ((el = e.target.closest("[data-copie]"))) {
+      var texte = el.dataset.copie, btn = el;
+      if (el.dataset.etape) { avancer(el); el.classList.add("copie"); el.querySelector("span").textContent = "Copié : collez-la dans Claude"; }
+      copier(texte).then(function(ok){
+        if (ok) marquerCopie(btn);
+        montrerAvis(ok ? "Copié. Dans Claude : <kbd>Ctrl</kbd> + <kbd>V</kbd>, puis <kbd>Entrée</kbd>." : "Tapez la phrase vous-même : « " + esc(texte) + " ».", 7000);
+      });
+      return;
+    }
+    if ((el = e.target.closest("[data-copie-simple]"))) {
+      copier(el.dataset.copieSimple).then(function(ok){ montrerAvis(ok ? "Copié. Collez-la dans la conversation : <kbd>Ctrl</kbd> + <kbd>V</kbd>." : "Tapez la phrase vous-même."); });
+    }
+  });
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Escape") return;
+    cacherBulle();
+    if (fermerFenetre()) return;
+    if (avis.classList.contains("visible")) { cacherAvis(); return; }
+    if (document.activeElement !== adresse) aller("accueil", true);
+  });
+
+  rendreVues(); rafraichir();
+  aller(location.hash.slice(1) || "accueil");
+})();
+</script>
+</body>
+</html>
