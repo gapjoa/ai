@@ -1069,16 +1069,19 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
   }
   function consigne(u){
     return "Voici un site dont j'aime le design :\n" + (u || "[adresse du site]") + "\n\n" +
-      "Fais-moi une page web dans le même style et au même niveau de finition.\n\n" +
+      "Fais-moi une page web complète, dans le même style et au même niveau de finition, riche en images et en médias.\n\n" +
       "Ce que je veux :\n" +
       "1. Lis d'abord le site et ses pages principales, et regarde comment il est construit.\n" +
       "2. Reprends sa construction le plus fidèlement possible : mêmes sections dans le même ordre, même mise en page, même rythme, polices les plus proches, mêmes proportions, même type de menu et de boutons.\n" +
-      "3. Reprends les mêmes animations et effets : apparitions au défilement, survols, menus, carrousels, transitions.\n" +
+      "3. Reprends les mêmes animations et effets : apparitions au défilement, survols, menus, carrousels, transitions, fonds animés.\n" +
       "4. Garde le même niveau de détail : tailles de texte, espacements, ombres, arrondis, icônes, états au survol. Rien de simplifié.\n" +
-      "5. Pour le contenu : si ce site est celui de mon organisation, garde ses textes et ses images. Sinon, n'en reprends ni les textes, ni les images, ni le logo : mets des contenus neutres et des emplacements courts, par exemple « À compléter : photo du produit ».\n" +
-      "6. N'invente aucune information.\n" +
+      "5. Des images partout, aucune section vide : une grande image ou un visuel fort en haut de page, et un visuel dans chaque section (photo, illustration, icônes, galerie, fond).\n" +
+      "   - Si ce site est celui de mon organisation, reprends ses vraies images, logo et vidéos, à partir de leurs adresses sur le site.\n" +
+      "   - Sinon, n'en reprends ni les images ni le logo : utilise des photos libres de droits qui existent vraiment (par exemple sur Unsplash ou Pexels, avec leur adresse directe), choisies pour le même sujet, et complète avec des illustrations, icônes et formes que tu dessines toi-même en SVG ou en CSS.\n" +
+      "   - Si une photo ne se charge pas, remplace-la par une illustration dessinée, jamais par un cadre vide.\n" +
+      "6. Le texte : si c'est le site de mon organisation, garde ses textes. Sinon, écris des textes d'exemple crédibles sur le même sujet pour que la page soit complète, sans faux chiffres, faux témoignages ni faux noms présentés comme vrais.\n" +
       "7. Le résultat doit marcher sur ordinateur comme sur téléphone. Montre-le dans un aperçu, en une seule page HTML que je peux télécharger.\n" +
-      "8. Avant de me le montrer, compare ta page au site, section par section, et corrige les écarts. À la fin, dis-moi en trois lignes ce qui est repris et ce qui reste à compléter.\n\n" +
+      "8. Avant de me le montrer, compare ta page au site, section par section, et corrige les écarts. À la fin, dis-moi en trois lignes ce qui est repris et ce qui reste à remplacer par mes propres images ou textes.\n\n" +
       "Écris en français.";
   }
   function majSite(){
