@@ -2,8 +2,8 @@
 
 La prise en main des agents IA, en deux versions. La page d'accueil, `index.html`, fait choisir :
 
-- **ChatGPT gratuit** (`chatgpt.html`) : dans le navigateur, sans rien installer. ChatGPT (outil principal), Gemini (images) et Gamma (présentations).
-- **Claude Code** (`claude-code.html`) : sur l'ordinateur. Les agents s'installent comme skills (dossier `skills/` et les deux `Kit Agents Claude`).
+- **ChatGPT gratuit** (`chatgpt.html`) : dans le navigateur, sans rien installer. ChatGPT (outil principal), Gemini (images) et Gamma (présentations). Elle renvoie à `100-assistants.html` : 100 assistants par métier, chacun avec sa consigne à copier dans ChatGPT.
+- **Claude Code** (`claude-code.html`) : sur l'ordinateur. Les agents s'installent comme skills (dossier `skills/` et les deux `Kit Agents Claude`). Elle renvoie à `100-assistants-claude.html` : les mêmes 100 assistants, à télécharger comme skills (un par un ou par famille de 10, zip fabriqué par la page).
 
 Un bouton en haut de chaque version ramène au choix. La progression est gardée à part pour chaque version.
 
@@ -22,7 +22,7 @@ La progression de chacun reste dans son navigateur, sur son ordinateur. Rien n'e
 ## Mettre en ligne avec GitHub Pages (une fois)
 
 1. Sur github.com : **New**, un nom court (par exemple `atelier-ia`), **Public**, **Create repository**.
-2. **Add file**, **Upload files** : glissez `index.html`, `chatgpt.html`, `claude-code.html`, `Quelle IA pour quoi.docx`, les deux fichiers `Kit Agents Claude, jour 1.zip` et `jour 2.zip`, et le dossier `skills` en entier (et ce README si vous voulez), puis **Commit changes**.
+2. **Add file**, **Upload files** : glissez `index.html`, `chatgpt.html`, `100-assistants.html`, `claude-code.html`, `100-assistants-claude.html`, `Quelle IA pour quoi.docx`, les deux fichiers `Kit Agents Claude, jour 1.zip` et `jour 2.zip`, et le dossier `skills` en entier (et ce README si vous voulez), puis **Commit changes**.
 3. **Settings**, **Pages** : branche **main**, dossier **/ (root)**, **Save**. L'adresse s'affiche après une à deux minutes.
 
 ## Limites des versions gratuites (vérifiées le 6/12/2026)

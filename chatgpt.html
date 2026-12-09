@@ -70,6 +70,9 @@ main{min-height:0;padding:clamp(18px,3.2vh,40px) clamp(16px,2.6vw,44px)}
 .chapeau{display:flex;align-items:baseline;gap:1.1rem;flex-wrap:wrap}
 .chapeau h2{font-size:2.2rem}
 .chapeau p{color:var(--doux);font-size:1.02rem}
+.lien-cent{margin-left:auto;align-self:center;display:inline-flex;align-items:center;gap:.5rem;background:var(--signal);color:var(--profond);font-family:var(--titre);font-weight:700;border-radius:999px;padding:.45rem 1.1rem;font-size:.95rem;white-space:nowrap;transition:background-color .4s var(--ease)}
+.lien-cent:hover{background:#FFD23F}
+@media (max-width:1599px){#btn-cent{display:none}}
 @keyframes monte{from{opacity:0;transform:translateY(16px) scale(.985)}to{opacity:1;transform:none}}
 @keyframes glisse{from{opacity:0;transform:translateX(-24px)}to{opacity:1;transform:none}}
 .vue.active .chapeau{animation:monte .6s var(--ease) both}
@@ -436,6 +439,7 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
     <a class="version" href="index.html" title="Revenir au choix de la version">Version ChatGPT gratuit · changer</a>
   </div>
   <nav class="parcours" id="parcours" aria-label="Votre parcours"></nav>
+  <a class="btn-tete" id="btn-cent" href="100-assistants.html">100 assistants</a>
   <button class="btn-tete" id="btn-comparatif" type="button">Quelle IA pour quoi ?</button>
   <button class="btn-tete" id="btn-aide" type="button">Aide</button>
 </header>
@@ -443,7 +447,7 @@ footer button{background:none;border:0;color:var(--doux);text-decoration:underli
 <main>
 
   <section class="vue" id="v-accueil" aria-label="Votre parcours">
-    <div class="chapeau"><h2>Votre parcours</h2><p>Cliquez sur la carte bleue. Chaque étape faite ouvre la suivante.</p></div>
+    <div class="chapeau"><h2>Votre parcours</h2><p>Cliquez sur la carte bleue. Chaque étape faite ouvre la suivante.</p><a class="lien-cent" href="100-assistants.html">100 assistants prêts à l'emploi →</a></div>
     <div class="chemin" id="piscine"></div>
   </section>
 
